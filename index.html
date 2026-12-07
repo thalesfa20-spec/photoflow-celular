@@ -16,15 +16,20 @@
 :root{--bg:#12141a;--card:#1c1f28;--card2:#242836;--line:#2c3040;--tx:#e8eaf0;--mut:#9aa3b5;--az:#3b82f6;--vd:#22c55e;--am:#f59e0b;--vm:#ef4444;--r:14px}
 @media (prefers-color-scheme:light){:root{--bg:#f2f4f8;--card:#fff;--card2:#eef1f6;--line:#dde2ec;--tx:#171a22;--mut:#5d667a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-body{padding-top:env(safe-area-inset-top,0px)}
-#app{min-height:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+/* PF-MOBILE-MENU-V1: a página NÃO rola; só o <main> rola. Cabeçalho e menu são partes fixas do layout (não 'fixed'), então a barra do Safari não os move. */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+/* PF-MOBILE-MENU-V2: corpo travado (iOS), barras sem arrasto vertical, menu some enquanto digita */
+body{position:fixed;width:100%;height:100%}
+header{touch-action:none}
+nav{touch-action:pan-x}
+.digitando nav{display:none}
+header{flex:none;background:var(--bg);padding:10px 14px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
 header h1{font-size:19px;margin:0;flex:1}
 .chip{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .chip.ok{color:var(--vd)}.chip.er{color:var(--am)}
-.ib{background:var(--card2);border:0;color:var(--tx);width:38px;height:38px;border-radius:50%;font-size:17px}
-main{padding:12px 14px}
+.ib{background:var(--card2);border:0;color:var(--tx);width:38px;height:38px;border-radius:50%;font-size:17px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px 96px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin:0 0 10px}
 .card.t{cursor:pointer}.card h3{margin:0 0 3px;font-size:16px}.mut{color:var(--mut);font-size:13px}
 .row{display:flex;gap:8px;align-items:center}.sp{flex:1;min-width:0}
@@ -33,14 +38,17 @@ main{padding:12px 14px}
 .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--mut);margin:3px 4px 0 0}
 .tag.ok{background:rgba(34,197,94,.15);color:var(--vd)}.tag.am{background:rgba(245,158,11,.15);color:var(--am)}.tag.vm{background:rgba(239,68,68,.15);color:var(--vm)}.tag.az{background:rgba(59,130,246,.15);color:var(--az)}
 h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 2px 8px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 7px;font-size:9px}nav button b{display:block;font-size:17px;font-weight:400}nav button.on{color:var(--az)} /* PF-MOBILE-V2: 9 abas */
+nav{flex:none;display:flex;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}   /* PF-MOBILE-MENU-V1: 9 abas, altura fixa, rola para o lado */
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 max(64px,calc(100% / 5.5));height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;background:none;border:0;color:var(--mut);padding:7px 0 0;font-size:10.5px;line-height:12px;white-space:nowrap;overflow:hidden}
+nav button svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button span{display:block;height:12px}nav button.on{color:var(--az)}
 input,select,textarea{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
 textarea{min-height:76px}label{display:block;font-size:12px;color:var(--mut);margin:11px 2px 4px}
 .btn{background:var(--az);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:12px}
 .btn.s{background:var(--card2);color:var(--tx)}.btn.g{background:var(--vd)}.btn.d{background:var(--vm)}.btn.sm{width:auto;padding:8px 13px;font-size:14px;margin:0}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:0 0 10px}.seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0;border-radius:8px;font-size:14px}.seg button.on{background:var(--card);color:var(--tx)}
-.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--az);color:#fff;border:0;border-radius:99px;padding:13px 18px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--az);color:#fff;border:0;border-radius:99px;padding:13px 18px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #bk{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:none}#sh{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:20px 20px 0 0;max-height:88%;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:none;border-top:1px solid var(--line)}
 #sh h2.t{margin:0 0 4px;font-size:19px;color:var(--tx);text-transform:none;letter-spacing:0}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
@@ -78,6 +86,18 @@ const DB = (() => {
 })();
 
 const S = { cfg: null, pin: null, snap: null, snapEm: 0, outbox: [], tab: 'inicio', sub: 'clientes', busca: '', filtroTrab: 'andamento', filtroDin: 'receber', filtroOrc: 'todos', filtroCtr: 'todos', filtroTar: 'abertas', offline: false, erro: '', carregando: false, ocultoEm: 0 };   // PF-MOBILE-V2: filtros novos
+/* PF-MOBILE-MENU-V1: ícones do menu (desenhados, sem emoji: o emoji muda a altura dos botões) */
+const IC = {
+  inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  trabalhos: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  aprov: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  dinheiro: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/>',
+  orcamentos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  contratos: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+  central: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  cad: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.7 3.5 2.6 3.5 5.7"/>'
+};
 const TABS = [['inicio','🏠','Início'],['agenda','📅','Agenda'],['trabalhos','📁','Trabalhos'],['aprov','✅','Aprovação'],['dinheiro','💰','Dinheiro'],['orcamentos','🧾','Orçam.'],['contratos','📄','Contratos'],['central','💬','Central'],['cad','👥','Cadastros']];   // PF-MOBILE-V2
 
 /* ---------- acesso à cópia ---------- */
@@ -254,13 +274,17 @@ function vCentral() {
 const VIEWS = { inicio: vInicio, agenda: vAgenda, trabalhos: vTrabalhos, aprov: vAprov, dinheiro: vDinheiro, orcamentos: vOrcamentos, contratos: vContratos, central: vCentral, cad: vCad };
 const TITULOS = { inicio: 'PhotoFlow', agenda: 'Agenda', trabalhos: 'Trabalhos', aprov: 'Aprovação', dinheiro: 'Dinheiro', orcamentos: 'Orçamentos', contratos: 'Contratos', central: 'Central WhatsApp', cad: 'Cadastros' };   // PF-MOBILE-V2
 
-function render() {
+function render(irAoTopo) {   // PF-MOBILE-MENU-V1: irAoTopo = trocou de aba
   if (!S.cfg) return renderConfig();
+  const mm = $('main'), rolagem = mm ? mm.scrollTop : 0, nv0 = $('nav'), navRol = nv0 ? nv0.scrollLeft : 0;
   const pc = pcStatus(), idadeCopia = S.snap ? Math.round((Date.now() - S.snapEm) / 60000) : null;
   let corpo = S.snap ? VIEWS[S.tab]() : (S.carregando ? vazio('Carregando…') : vazio('Sem dados ainda. Toque em ↻.'));
   $('#app').innerHTML = `<header><h1>${TITULOS[S.tab]}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="config">⚙︎</button></header>
   <main>${S.offline ? `<div class="card" style="border-color:var(--am)">Sem internet. Mostrando a última cópia${idadeCopia != null ? ' (de ' + idadeCopia + ' min atrás)' : ''}. Seus pedidos ficam guardados e são enviados quando a conexão voltar.</div>` : ''}${S.erro ? `<div class="card" style="border-color:var(--vm)">${esc(S.erro)}</div>` : ''}${S.snap && S.snap.secoes && !S.snap.secoes.trabalhos ? '<div class="card">O PhotoFlow ainda não enviou os dados. Abra o PhotoFlow no PC.</div>' : ''}${corpo}</main>
-  <nav>${TABS.map(([k, i, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><b>${i}</b>${n}</button>`).join('')}</nav>`;
+  <nav>${TABS.map(([k, i, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg><span>${n}</span></button>`).join('')}</nav>`;
+  const m2 = $('main'); if (m2) m2.scrollTop = irAoTopo ? 0 : rolagem;   // PF-MOBILE-MENU-V1
+  const nv = $('nav'), on = $('nav .on');
+  if (nv) nv.scrollLeft = (irAoTopo || !nv0) && on ? Math.max(0, on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2) : navRol;
 }
 
 /* ---------- configuração e PIN ---------- */
@@ -444,13 +468,13 @@ function sheetPedidos() {
 }
 function sheetConfig() {
   const pc = pcStatus();
-  abrir(`<h2 class="t">Configurações</h2><div class="card" style="margin-top:12px"><div>${esc(pc.txt)}</div><div class="mut">Última cópia no PC: ${S.snap && S.snap.secoes && S.snap.secoes.trabalhos ? esc(S.snap.secoes.trabalhos.geradoEm) : '—'}</div><div class="mut">O app atualiza quando você abre (o iPhone não deixa sincronizar em segundo plano).</div></div>
+  abrir(`<h2 class="t">Configurações</h2><div class="card" style="margin-top:12px"><div>${esc(pc.txt)}</div><div class="mut">Última cópia no PC: ${S.snap && S.snap.secoes && S.snap.secoes.trabalhos ? esc(S.snap.secoes.trabalhos.geradoEm) : '—'}</div><div class="mut">O app atualiza quando você abre (o iPhone não deixa sincronizar em segundo plano).</div></div><div class="card"><div>Versão do app: <b>${esc(APP_VERSAO)}</b></div><div class="mut" style="margin-top:4px">${esc(diagTexto())}</div></div>
   <button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
 }
 
 /* ---------- ações ---------- */
 const A = {
-  tab: v => { S.tab = v; S.busca = ''; render(); window.scrollTo(0, 0); },
+  tab: v => { S.tab = v; S.busca = ''; render(true); },
   ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); }, forc: v => { S.filtroOrc = v; render(); }, fctr: v => { S.filtroCtr = v; render(); }, ftar: v => { S.filtroTar = v; render(); },   // PF-MOBILE-V2
   fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(),
   trab: v => sheetTrab(v), novoTrab: () => sheetNovoTrab(), gal: v => sheetGal(v),
@@ -492,12 +516,27 @@ const A = {
   entrar: async () => { const p = val('pinin'); if (!S.pin || (await hashPin(p, S.pin.salt)) !== S.pin.hash) { S.tent = (S.tent || 0) + 1; return mostrarLock('PIN incorreto' + (S.tent >= 5 ? '. Aguarde um pouco.' : '.')); } S.tent = 0; $('#lock').style.display = 'none'; $('#lock').innerHTML = ''; render(); carregar(); },
   trocarPin: () => abrir(`<h2 class="t">Trocar PIN</h2><label for="p1">Novo PIN (4 a 8 números)</label><input id="p1" type="password" inputmode="numeric" maxlength="8"><button class="btn" data-act="gravarPin">Salvar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`),
   gravarPin: async () => { const p = val('p1'); if (!/^\d{4,8}$/.test(p)) return void ($('#ferr').textContent = 'De 4 a 8 números.'); const salt = rid(); S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('pin', S.pin); fechar(); toast('PIN trocado.'); },
-  limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} location.reload(); },
+  limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} try { await Promise.all(['index.html', 'sw.js', 'manifest.webmanifest'].map(f => fetch(f + '?v=' + Date.now(), { cache: 'reload' }))); } catch (e) {} location.reload(); },   // PF-MOBILE-MENU-V2
   sair: async () => { if (!confirm('Apagar a configuração e os dados deste celular? Pedidos ainda não enviados serão perdidos.')) return; for (const k of ['cfg', 'pin', 'snap', 'outbox']) await DB.del(k); location.reload(); }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
+/* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
+const APP_VERSAO = 'menu-v2 (07/12/2026)';
+function diagTexto() {
+  try {
+    const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;
+    const standalone = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    return 'Instalado na tela inicial: ' + (standalone ? 'sim' : 'não (aberto no Safari)') + ' · tela ' + innerWidth + '×' + innerHeight + (vv ? ' · visível ' + Math.round(vv.width) + '×' + Math.round(vv.height) + ' · zoom ' + vv.scale.toFixed(2) : '') + (r ? ' · menu: topo ' + Math.round(r.top) + ', base ' + Math.round(r.bottom) : '');
+  } catch (e) { return 'diagnóstico indisponível'; }
+}
+(function () {
+  const campo = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+  let t;
+  document.addEventListener('focusin', e => { if (campo(e.target)) { clearTimeout(t); document.documentElement.classList.add('digitando'); } });
+  document.addEventListener('focusout', e => { if (campo(e.target)) { clearTimeout(t); t = setTimeout(() => { if (!campo(document.activeElement)) { document.documentElement.classList.remove('digitando'); window.scrollTo(0, 0); } }, 150); } });
+})();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { S.ocultoEm = Date.now(); return; }
   if (S.cfg && S.pin && S.ocultoEm && Date.now() - S.ocultoEm > 120000) mostrarLock('');
