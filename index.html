@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PhotoFlow">
+<meta name="theme-color" content="#12141a">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>PhotoFlow</title>
+<style>
+:root{--bg:#12141a;--card:#1c1f28;--card2:#242836;--line:#2c3040;--tx:#e8eaf0;--mut:#9aa3b5;--az:#3b82f6;--vd:#22c55e;--am:#f59e0b;--vm:#ef4444;--r:14px}
+@media (prefers-color-scheme:light){:root{--bg:#f2f4f8;--card:#fff;--card2:#eef1f6;--line:#dde2ec;--tx:#171a22;--mut:#5d667a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+body{padding-top:env(safe-area-inset-top,0px)}
+#app{min-height:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+header h1{font-size:19px;margin:0;flex:1}
+.chip{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.chip.ok{color:var(--vd)}.chip.er{color:var(--am)}
+.ib{background:var(--card2);border:0;color:var(--tx);width:38px;height:38px;border-radius:50%;font-size:17px}
+main{padding:12px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin:0 0 10px}
+.card.t{cursor:pointer}.card h3{margin:0 0 3px;font-size:16px}.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.sp{flex:1;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.k{font-size:12px;color:var(--mut)}.v{font-size:19px;font-weight:600}
+.bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;background:var(--az)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--mut);margin:3px 4px 0 0}
+.tag.ok{background:rgba(34,197,94,.15);color:var(--vd)}.tag.am{background:rgba(245,158,11,.15);color:var(--am)}.tag.vm{background:rgba(239,68,68,.15);color:var(--vm)}.tag.az{background:rgba(59,130,246,.15);color:var(--az)}
+h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 2px 8px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 7px;font-size:10.5px}nav button b{display:block;font-size:20px;font-weight:400}nav button.on{color:var(--az)}
+input,select,textarea{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
+textarea{min-height:76px}label{display:block;font-size:12px;color:var(--mut);margin:11px 2px 4px}
+.btn{background:var(--az);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:12px}
+.btn.s{background:var(--card2);color:var(--tx)}.btn.g{background:var(--vd)}.btn.d{background:var(--vm)}.btn.sm{width:auto;padding:8px 13px;font-size:14px;margin:0}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:0 0 10px}.seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0;border-radius:8px;font-size:14px}.seg button.on{background:var(--card);color:var(--tx)}
+.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--az);color:#fff;border:0;border-radius:99px;padding:13px 18px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#bk{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:none}#sh{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:20px 20px 0 0;max-height:88%;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:none;border-top:1px solid var(--line)}
+#sh h2.t{margin:0 0 4px;font-size:19px;color:var(--tx);text-transform:none;letter-spacing:0}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+#lock input{max-width:240px;text-align:center;font-size:26px;letter-spacing:.3em}
+.vazio{text-align:center;color:var(--mut);padding:30px 10px}
+.err{color:var(--vm);font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="bk"></div><div id="sh"></div>
+<div id="lock"></div>
+<script>
+'use strict';
+/* PhotoFlow no celular (PWA). O PC é o cérebro: aqui só se lê a última cópia e se enviam pedidos. */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n) || 0;
+const brl = n => num(n).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const dbr = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? iso.slice(8,10) + '/' + iso.slice(5,7) + '/' + iso.slice(0,4) : '';
+const dcurta = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? iso.slice(8,10) + '/' + iso.slice(5,7) : '';
+const hojeIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---------- armazenamento local (IndexedDB, com plano B) ---------- */
+const DB = (() => {
+  let db;
+  const abrir = () => new Promise((ok, no) => { if (db) return ok(db); const r = indexedDB.open('pfm', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { db = r.result; ok(db); }; r.onerror = () => no(r.error); });
+  return {
+    async get(k) { try { const d = await abrir(); return await new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); } catch (e) { try { return JSON.parse(localStorage.getItem('pfm_' + k)); } catch (e2) { return undefined; } } },
+    async set(k, v) { try { const d = await abrir(); await new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }); } catch (e) { try { localStorage.setItem('pfm_' + k, JSON.stringify(v)); } catch (e2) {} } },
+    async del(k) { try { const d = await abrir(); await new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = ok; t.onerror = ok; }); } catch (e) {} try { localStorage.removeItem('pfm_' + k); } catch (e) {} }
+  };
+})();
+
+const S = { cfg: null, pin: null, snap: null, snapEm: 0, outbox: [], tab: 'inicio', sub: 'clientes', busca: '', filtroTrab: 'andamento', filtroDin: 'receber', offline: false, erro: '', carregando: false, ocultoEm: 0 };
+const TABS = [['inicio','🏠','Início'],['agenda','📅','Agenda'],['trabalhos','📁','Trabalhos'],['aprov','✅','Aprovação'],['dinheiro','💰','Dinheiro'],['cad','👥','Cadastros']];
+
+/* ---------- acesso à cópia ---------- */
+const sec = n => (S.snap && S.snap.secoes && S.snap.secoes[n] && S.snap.secoes[n].dados) || null;
+const trabalhos = () => sec('trabalhos') || [];
+const clientes = () => sec('clientes') || [];
+const locais = () => sec('locais') || [];
+const tarefas = () => sec('tarefas') || [];
+const fin = () => sec('financas') || { resumo: {}, pagamentos: [], despesas: [] };
+const galerias = () => sec('galerias') || [];
+const trabPorCaminho = c => trabalhos().find(t => t.caminho === c);
+
+/* ---------- conversa com o Google ---------- */
+async function api(action, extra) {
+  const r = await fetch(S.cfg.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, chave: S.cfg.k }, extra || {})) });
+  let j; try { j = await r.json(); } catch (e) { throw new Error('O Google não respondeu direito. Tente de novo.'); }
+  if (j.erro) { const e = new Error(j.erro); e.status = j.status || 500; throw e; }
+  return j;
+}
+async function salvarOutbox() { await DB.set('outbox', S.outbox); }
+async function enviarOutbox() {
+  let enviou = false;
+  for (const p of S.outbox.slice()) {
+    try { await api('mobile-pedir', { tipo: p.tipo, dados: p.dados, idLocal: p.idLocal, resumo: p.resumo, ref: p.ref }); S.outbox = S.outbox.filter(x => x.idLocal !== p.idLocal); enviou = true; }
+    catch (e) { if (e.status && e.status < 500) { S.outbox = S.outbox.filter(x => x.idLocal !== p.idLocal); p.recusado = e.message; S.recusados = (S.recusados || []).concat(p); enviou = true; } else break; }
+  }
+  await salvarOutbox();
+  return enviou;
+}
+async function carregar() {
+  if (!S.cfg || S.carregando) return;
+  S.carregando = true; render();
+  try {
+    let j = await api('mobile-ler');
+    if (await enviarOutbox()) j = await api('mobile-ler');
+    S.snap = j; S.snapEm = Date.now(); S.offline = false; S.erro = '';
+    await DB.set('snap', { j, em: S.snapEm });
+  } catch (e) {
+    S.offline = !e.status;
+    S.erro = e.status === 403 ? 'A chave do celular foi recusada. Gere um código novo no PC (/mobile) e configure de novo.' : (e.status ? e.message : '');
+  }
+  S.carregando = false; render();
+}
+async function pedir(tipo, dados, resumo) {
+  const ref = String(dados.id || dados.caminho || dados.caminhoTrabalho || '');
+  S.outbox.push({ idLocal: rid(), tipo, dados, resumo, ref, criadoEm: new Date().toISOString() });
+  await salvarOutbox(); fechar(); render();
+  toast('Pedido guardado. O PC aplica quando estiver ligado.');
+  carregar();
+}
+
+/* ---------- utilitários de tela ---------- */
+function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:30;max-width:90%;text-align:center'; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function abrir(html) { $('#sh').innerHTML = html; $('#sh').style.display = 'block'; $('#bk').style.display = 'block'; $('#sh').scrollTop = 0; }
+function fechar() { $('#sh').style.display = 'none'; $('#bk').style.display = 'none'; $('#sh').innerHTML = ''; }
+const campo = (rot, id, val, tipo, extra) => `<label for="${id}">${esc(rot)}</label><input id="${id}" type="${tipo || 'text'}" value="${esc(val)}" ${extra || ''}>`;
+const val = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; };
+function pendentesDe(chave) { const r = []; if (!chave) return r; S.outbox.forEach(p => { if (p.ref === chave) r.push('não enviado'); }); ((S.snap && S.snap.pedidos) || []).forEach(p => { if (p.estado === 'pendente' && p.ref === chave) r.push('aguardando o PC'); }); return r; }
+const contPend = () => S.outbox.length + ((S.snap && S.snap.pedidos) || []).filter(p => p.estado === 'pendente').length;
+function pcStatus() {
+  if (!S.snap || !S.snap.pc || !S.snap.pc.ms) return { ok: false, txt: 'PC: sem sinal ainda' };
+  const idade = (S.snap.agoraMs - S.snap.pc.ms) / 60000;
+  if (idade < 4) return { ok: true, txt: 'PC ligado' };
+  const h = idade < 60 ? Math.round(idade) + ' min' : idade < 1440 ? Math.round(idade / 60) + ' h' : Math.round(idade / 1440) + ' d';
+  return { ok: false, txt: 'PC desligado há ' + h };
+}
+const nivelTag = n => n === 'atrasado' ? 'vm' : n === 'critico' ? 'am' : n === 'atencao' ? 'am' : 'ok';
+function vazio(t) { return `<div class="vazio">${esc(t)}</div>`; }
+
+/* ---------- telas ---------- */
+function vInicio() {
+  const s = sec('semana') || { eventos: [], contagem: {} }, r = (fin().resumo || {}).current || {}, c = s.contagem || {};
+  const prox = trabalhos().filter(t => !t.concluido && t.dataEventoDefinida && t.dataEventoIso >= hojeIso()).sort((a, b) => a.dataEventoIso.localeCompare(b.dataEventoIso)).slice(0, 4);
+  const abertas = tarefas().filter(t => t.status === 'aberta').length;
+  const aprPend = ((S.snap && S.snap.aprovacao) || []).filter(g => g.finalizada).length;
+  return `<div class="grid">
+    <div class="card"><div class="k">A receber</div><div class="v">${brl(r.aReceber)}</div>${num(r.atrasadoReceber) > 0 ? `<div class="mut" style="color:var(--vm)">${brl(r.atrasadoReceber)} atrasado</div>` : ''}</div>
+    <div class="card"><div class="k">Recebido no mês</div><div class="v">${brl(r.recebido)}</div></div>
+    <div class="card"><div class="k">Atrasados / críticos</div><div class="v">${num(c.atrasado)} / ${num(c.critico)}</div></div>
+    <div class="card"><div class="k">Tarefas abertas</div><div class="v">${abertas}</div></div></div>
+  ${aprPend ? `<div class="card t" data-act="tab" data-v="aprov"><b>${aprPend}</b> seleção(ões) finalizada(s) pelo cliente <span class="mut">→ ver Aprovação</span></div>` : ''}
+  ${contPend() ? `<div class="card t" data-act="pedidos"><b>${contPend()}</b> pedido(s) esperando o PC <span class="mut">→ ver</span></div>` : ''}
+  <h2>Próximos eventos</h2>${prox.length ? prox.map(cardTrab).join('') : vazio('Nenhum evento com data definida.')}
+  <h2>Atenção nesta semana</h2>${(s.eventos || []).slice(0, 6).map(e => `<div class="card t" data-act="trab" data-v="${esc(e.eventId)}"><div class="row"><div class="sp"><h3>${esc(e.cliente)}</h3><div class="mut">${esc(e.tipoEvento)} · ${dbr(e.data)}</div></div><span class="tag ${nivelTag(e.nivel)}">${esc(e.nivel)}</span></div>${(e.itens || []).slice(0, 3).map(i => `<div class="mut">• ${esc(i.titulo)} — ${esc(i.label)}</div>`).join('')}</div>`).join('') || vazio('Tudo em dia.')}`;
+}
+function cardTrab(t) {
+  const p = pendentesDe(t.caminho);
+  return `<div class="card t" data-act="trab" data-v="${esc(t.caminho)}"><div class="row"><div class="sp"><h3>${esc(t.nome)}</h3><div class="mut">${esc(t.tipo)}${t.clienteNome ? ' · ' + esc(t.clienteNome) : ''}${t.dataEventoDefinida ? ' · ' + dbr(t.dataEventoIso) : ''}</div></div>${t.concluido ? '<span class="tag ok">concluído</span>' : `<b>${num(t.progresso)}%</b>`}</div>${t.concluido ? '' : `<div class="bar"><i style="width:${Math.min(100, num(t.progresso))}%"></i></div>`}${t.prazoTexto && !t.concluido ? `<div class="mut" style="margin-top:6px">Entrega: ${esc(t.prazoTexto)}</div>` : ''}${p.map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`;
+}
+function vAgenda() {
+  const lista = trabalhos().filter(t => !t.concluido && t.dataEventoDefinida).sort((a, b) => a.dataEventoIso.localeCompare(b.dataEventoIso));
+  const sem = trabalhos().filter(t => !t.concluido && !t.dataEventoDefinida);
+  const hoje = hojeIso(), fut = lista.filter(t => t.dataEventoIso >= hoje), pas = lista.filter(t => t.dataEventoIso < hoje).reverse();
+  const grupo = arr => { let mes = '', out = ''; arr.forEach(t => { const m = t.dataEventoIso.slice(0, 7); if (m !== mes) { mes = m; out += `<h2>${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5) - 1]} ${m.slice(0, 4)}</h2>`; } out += cardTrab(t); }); return out; };
+  return (fut.length ? grupo(fut) : vazio('Nenhum evento futuro com data.')) + (sem.length ? `<h2>Sem data definida</h2>${sem.map(cardTrab).join('')}` : '') + (pas.length ? `<h2>Já passaram (não concluídos)</h2>${pas.slice(0, 8).map(cardTrab).join('')}` : '');
+}
+function listaTrab() {
+  const q = norm(S.busca), f = S.filtroTrab;
+  const l = trabalhos().filter(t => (f === 'todos' || (f === 'andamento') === !t.concluido) && (!q || norm(t.nome + ' ' + t.clienteNome + ' ' + t.tipo).includes(q)));
+  return l.length ? l.map(cardTrab).join('') : vazio('Nenhum trabalho encontrado.');
+}
+function vTrabalhos() {
+  return `<div class="seg">${[['andamento','Em andamento'],['concluido','Concluídos'],['todos','Todos']].map(([k, n]) => `<button class="${S.filtroTrab === k ? 'on' : ''}" data-act="ftrab" data-v="${k}">${n}</button>`).join('')}</div>
+  <input id="busca" placeholder="Buscar trabalho ou cliente" value="${esc(S.busca)}" style="margin-bottom:10px"><div id="lista">${listaTrab()}</div><button class="fab" data-act="novoTrab">+ Novo trabalho</button>`;
+}
+function vAprov() {
+  const mapa = {}; galerias().forEach(g => mapa[g.token] = g.caminho);
+  const l = ((S.snap && S.snap.aprovacao) || []).slice().sort((a, b) => (b.finalizada - a.finalizada) || (b.selecionadas - a.selecionadas));
+  if (!l.length) return vazio('Nenhuma galeria publicada na nuvem.');
+  return l.map(g => { const ex = Math.max(0, g.selecionadas - num(g.incluida)); const p = pendentesDe(mapa[g.token] || '@@');
+    return `<div class="card t" data-act="gal" data-v="${esc(g.token)}"><div class="row"><div class="sp"><h3>${esc(g.titulo || g.trabalhoNome)}</h3><div class="mut">${esc(g.clienteNome)}</div></div>${g.finalizada ? '<span class="tag ok">finalizada</span>' : g.reaberta ? '<span class="tag am">reaberta</span>' : '<span class="tag">em escolha</span>'}</div>
+    <div class="mut" style="margin-top:6px">${g.selecionadas} selecionadas de ${num(g.incluida)} incluídas · ${g.favoritas} favoritas · ${g.comentarios} comentário(s)</div>${ex > 0 ? `<div class="mut">Extras: ${ex} × ${brl(g.precoExtra)} = <b>${brl(ex * num(g.precoExtra))}</b></div>` : ''}${p.map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`; }).join('');
+}
+function listaDin() {
+  const f = S.filtroDin, pg = fin().pagamentos || [], ds = fin().despesas || [];
+  if (f === 'pagar') return ds.filter(d => d.status !== 'pago').sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9'))).map(d => `<div class="card"><div class="row"><div class="sp"><h3>${esc(d.descricao || d.categoria || 'Despesa')}</h3><div class="mut">${dbr(d.data)}</div></div><b>${brl(d.valor)}</b></div></div>`).join('') || vazio('Nada a pagar.');
+  const l = pg.filter(p => f === 'recebidos' ? p.status === 'pago' || p.status === 'recebido' : p.status !== 'pago' && p.status !== 'recebido').sort((a, b) => f === 'recebidos' ? String(b.pagoEm || b.data || '').localeCompare(String(a.pagoEm || a.data || '')) : String(a.data || '9999').localeCompare(String(b.data || '9999')));
+  return l.length ? l.map(p => { const t = trabPorCaminho(p.caminhoTrabalho), atr = f === 'receber' && p.data && p.data < hojeIso(), pe = pendentesDe(p.id);
+    return `<div class="card t" data-act="pag" data-v="${esc(p.id)}"><div class="row"><div class="sp"><h3>${esc(p.descricao)}</h3><div class="mut">${esc(t ? t.nome : 'Sem trabalho')} · ${dbr(f === 'recebidos' ? (p.pagoEm || p.data) : p.data) || 'sem data'}</div></div><b>${brl(p.valor)}</b></div>${atr ? '<span class="tag vm">atrasado</span>' : ''}${pe.map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`; }).join('') : vazio(f === 'recebidos' ? 'Nenhum recebimento.' : 'Nada a receber.');
+}
+function vDinheiro() {
+  const r = (fin().resumo || {}).current || {};
+  return `<div class="grid"><div class="card"><div class="k">Recebido (mês)</div><div class="v">${brl(r.recebido)}</div></div><div class="card"><div class="k">A receber</div><div class="v">${brl(r.aReceber)}</div></div><div class="card"><div class="k">Pago (mês)</div><div class="v">${brl(r.pago)}</div></div><div class="card"><div class="k">Lucro (mês)</div><div class="v">${brl(r.lucro)}</div></div></div>
+  <div class="seg">${[['receber','A receber'],['recebidos','Recebidos'],['pagar','A pagar']].map(([k, n]) => `<button class="${S.filtroDin === k ? 'on' : ''}" data-act="fdin" data-v="${k}">${n}</button>`).join('')}</div><div id="lista">${listaDin()}</div><button class="fab" data-act="novoPag">+ Pagamento</button>`;
+}
+function listaCad() {
+  const q = norm(S.busca);
+  if (S.sub === 'clientes') { const l = clientes().filter(c => !q || norm(c.nome + ' ' + c.whatsapp + ' ' + c.email).includes(q)).sort((a, b) => norm(a.nome).localeCompare(norm(b.nome))); return l.map(c => `<div class="card t" data-act="cli" data-v="${esc(c.id)}"><div class="row"><div class="sp"><h3>${esc(c.nome)}</h3><div class="mut">${esc(c.whatsapp || c.email || '')}</div></div><span class="tag">${esc(c.status)}</span></div>${c.proximoContato ? `<div class="mut">Retorno: ${dbr(c.proximoContato)}</div>` : ''}${pendentesDe(c.id).map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`).join('') || vazio('Nenhum cliente.'); }
+  if (S.sub === 'locais') { const l = locais().filter(c => !q || norm(c.nome + ' ' + c.cidade + ' ' + c.bairro).includes(q)); return l.map(c => `<div class="card t" data-act="loc" data-v="${esc(c.id)}"><h3>${esc(c.nome)}</h3><div class="mut">${esc([c.bairro, c.cidade].filter(Boolean).join(' · '))}${c.distanciaKm ? ' · ' + c.distanciaKm + ' km' : ''}</div></div>`).join('') || vazio('Nenhum local.'); }
+  const ord = { alta: 0, media: 1, baixa: 2 };
+  const l = tarefas().filter(t => t.status !== 'arquivada' && (!q || norm(t.titulo + ' ' + t.notas).includes(q))).sort((a, b) => (a.status === 'concluida') - (b.status === 'concluida') || ord[a.prioridade] - ord[b.prioridade]);
+  return l.map(t => `<div class="card"><div class="row"><button class="ib" data-act="tfeita" data-v="${esc(t.id)}">${t.status === 'concluida' ? '☑' : '☐'}</button><div class="sp t" data-act="tar" data-v="${esc(t.id)}" style="cursor:pointer"><h3 style="${t.status === 'concluida' ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.titulo)}</h3><div class="mut">${esc(t.prioridade)}${t.notas ? ' · ' + esc(t.notas.slice(0, 60)) : ''}</div></div></div></div>`).join('') || vazio('Nenhuma tarefa.');
+}
+function vCad() {
+  return `<div class="seg">${[['clientes','Clientes'],['locais','Locais'],['tarefas','Tarefas']].map(([k, n]) => `<button class="${S.sub === k ? 'on' : ''}" data-act="sub" data-v="${k}">${n}</button>`).join('')}</div>
+  <input id="busca" placeholder="Buscar" value="${esc(S.busca)}" style="margin-bottom:10px"><div id="lista">${listaCad()}</div><button class="fab" data-act="novoCad">+ ${S.sub === 'clientes' ? 'Cliente' : S.sub === 'locais' ? 'Local' : 'Tarefa'}</button>`;
+}
+const VIEWS = { inicio: vInicio, agenda: vAgenda, trabalhos: vTrabalhos, aprov: vAprov, dinheiro: vDinheiro, cad: vCad };
+const TITULOS = { inicio: 'PhotoFlow', agenda: 'Agenda', trabalhos: 'Trabalhos', aprov: 'Aprovação', dinheiro: 'Dinheiro', cad: 'Cadastros' };
+
+function render() {
+  if (!S.cfg) return renderConfig();
+  const pc = pcStatus(), idadeCopia = S.snap ? Math.round((Date.now() - S.snapEm) / 60000) : null;
+  let corpo = S.snap ? VIEWS[S.tab]() : (S.carregando ? vazio('Carregando…') : vazio('Sem dados ainda. Toque em ↻.'));
+  $('#app').innerHTML = `<header><h1>${TITULOS[S.tab]}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="config">⚙︎</button></header>
+  <main>${S.offline ? `<div class="card" style="border-color:var(--am)">Sem internet. Mostrando a última cópia${idadeCopia != null ? ' (de ' + idadeCopia + ' min atrás)' : ''}. Seus pedidos ficam guardados e são enviados quando a conexão voltar.</div>` : ''}${S.erro ? `<div class="card" style="border-color:var(--vm)">${esc(S.erro)}</div>` : ''}${S.snap && S.snap.secoes && !S.snap.secoes.trabalhos ? '<div class="card">O PhotoFlow ainda não enviou os dados. Abra o PhotoFlow no PC.</div>' : ''}${corpo}</main>
+  <nav>${TABS.map(([k, i, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><b>${i}</b>${n}</button>`).join('')}</nav>`;
+}
+
+/* ---------- configuração e PIN ---------- */
+function renderConfig() {
+  $('#app').innerHTML = `<main style="padding-top:40px"><h2 style="text-transform:none;font-size:22px;color:var(--tx)">Configurar o PhotoFlow</h2><p class="mut">No PhotoFlow do PC, abra <b>http://127.0.0.1:5000/mobile</b>, toque em <b>Ativar</b> e copie o código. Cole aqui.</p>
+  <label for="cod">Código de configuração</label><textarea id="cod" placeholder="Cole o código aqui"></textarea>
+  <label for="p1">Crie um PIN (4 a 8 números) para abrir o app</label><input id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <button class="btn" data-act="salvarCfg">Conectar</button><div class="err" id="cerr"></div></main>`;
+}
+async function hashPin(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+function lerCodigo(txt) {
+  try { let t = String(txt).trim(); const m = t.match(/cfg=([A-Za-z0-9_\-]+)/); if (m) t = m[1]; t = t.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '=';
+    const j = JSON.parse(decodeURIComponent(escape(atob(t)))); if (!/^https:\/\/script\.google\.com\//.test(j.u || '') || String(j.k || '').length < 16) return null; return { u: j.u, k: j.k }; } catch (e) { return null; }
+}
+function mostrarLock(msg) {
+  const l = $('#lock'); l.style.display = 'flex';
+  l.innerHTML = `<div style="font-size:46px">📷</div><h2 style="text-transform:none;font-size:20px;color:var(--tx)">PhotoFlow</h2><input id="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button class="btn" style="max-width:240px" data-act="entrar">Entrar</button><div class="err" id="lerr">${esc(msg || '')}</div>`;
+  setTimeout(() => { const i = $('#pinin'); if (i) i.focus(); }, 50);
+}
+
+/* ---------- formulários ---------- */
+function sheetTrab(caminho) {
+  const t = trabPorCaminho(caminho); if (!t) return;
+  const pags = (fin().pagamentos || []).filter(p => p.caminhoTrabalho === caminho);
+  const rec = pags.filter(p => p.status === 'pago' || p.status === 'recebido').reduce((s, p) => s + num(p.valor), 0), tot = Math.max(num(t.valorContrato), pags.reduce((s, p) => s + num(p.valor), 0));
+  abrir(`<h2 class="t">${esc(t.nome)}</h2><div class="mut">${esc(t.tipo)}${t.clienteNome ? ' · ' + esc(t.clienteNome) : ''}${t.localNome ? ' · ' + esc(t.localNome) : ''}</div>
+  <div class="card" style="margin-top:12px"><div class="row"><div class="sp">Andamento</div><b>${t.concluido ? 'Concluído' : num(t.progresso) + '%'}</b></div><div class="bar"><i style="width:${t.concluido ? 100 : Math.min(100, num(t.progresso))}%"></i></div>${t.prazoTexto ? `<div class="mut" style="margin-top:6px">Entrega: ${esc(t.prazoTexto)}</div>` : ''}</div>
+  <div class="card"><div class="mut">Contrato / pagamentos</div><div>${brl(rec)} recebido de ${brl(tot)}</div>${pags.slice(0, 8).map(p => `<div class="mut">• ${esc(p.descricao)} — ${brl(p.valor)} (${p.status === 'pago' || p.status === 'recebido' ? 'pago' : 'pendente ' + dcurta(p.data)})</div>`).join('')}</div>
+  ${(t.pendencias || []).length ? `<div class="card"><b>Pendências</b>${t.pendencias.slice(0, 8).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>` : ''}
+  ${(t.proximosPassos || []).length ? `<div class="card"><b>Próximos passos</b>${t.proximosPassos.slice(0, 6).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>` : ''}
+  ${campo('Data do evento', 'f_data', t.dataEventoDefinida ? t.dataEventoIso : '', 'date')}<button class="btn" data-act="salvarData" data-v="${esc(caminho)}">Salvar data do evento</button>
+  <button class="btn s" data-act="novoPagDe" data-v="${esc(caminho)}">+ Pagamento deste trabalho</button><button class="btn s" data-act="fechar">Fechar</button>`);
+}
+function sheetNovoTrab() {
+  const tipos = Array.from(new Set(['Casamento', '15 Anos', 'Ensaio', 'Evento', 'Corporativo', 'Outro'].concat(trabalhos().map(t => t.tipo).filter(Boolean))));
+  abrir(`<h2 class="t">Novo trabalho</h2><div class="mut">Cria a pasta no PC quando ele estiver ligado.</div>
+  <label for="f_tipo">Tipo</label><select id="f_tipo">${tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select>${campo('Nome do trabalho', 'f_nome', '')}${campo('Data do evento', 'f_data', '', 'date')}
+  <label for="f_cli">Cliente</label><select id="f_cli"><option value="">—</option>${clientes().map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
+  <label for="f_loc">Local</label><select id="f_loc"><option value="">—</option>${locais().map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
+  <label>Etapas</label><div class="row" style="flex-wrap:wrap">${[['fotografia','Fotografia',1],['edicao','Edição',1],['redeSocial','Rede social',0],['album','Álbum',0],['video','Vídeo',0]].map(([k, n, c]) => `<label style="display:flex;gap:6px;align-items:center;margin:4px 12px 4px 0;font-size:15px;color:var(--tx)"><input type="checkbox" id="f_${k}" style="width:auto" ${c ? 'checked' : ''}>${n}</label>`).join('')}</div>
+  <button class="btn" data-act="enviarNovoTrab">Criar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`);
+}
+function sheetPag(p, caminhoFixo) {
+  if (p) {
+    const pago = p.status === 'pago' || p.status === 'recebido', t = trabPorCaminho(p.caminhoTrabalho);
+    return abrir(`<h2 class="t">${esc(p.descricao)}</h2><div class="mut">${esc(t ? t.nome : '')}</div><div class="v" style="margin:10px 0">${brl(p.valor)}</div><div class="mut">${pago ? 'Recebido em ' + dbr(p.pagoEm || p.data) : 'Vence em ' + (dbr(p.data) || 'sem data')}</div>
+    ${pago ? `<button class="btn s" data-act="pagStatus" data-v="${esc(p.id)}|pendente">Voltar para pendente</button>` : `<button class="btn g" data-act="pagStatus" data-v="${esc(p.id)}|pago">Marcar como recebido</button>`}<button class="btn s" data-act="fechar">Fechar</button>`);
+  }
+  const abertos = trabalhos().filter(t => !t.concluido || t.caminho === caminhoFixo);
+  abrir(`<h2 class="t">Novo pagamento a receber</h2><label for="f_trab">Trabalho</label><select id="f_trab">${abertos.map(t => `<option value="${esc(t.caminho)}" ${t.caminho === caminhoFixo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
+  ${campo('Descrição', 'f_desc', 'Parcela')}${campo('Valor (R$)', 'f_valor', '', 'text', 'inputmode="decimal"')}${campo('Vencimento', 'f_data', hojeIso(), 'date')}
+  <label for="f_st">Situação</label><select id="f_st"><option value="pendente">A receber</option><option value="pago">Já recebido</option></select>
+  <button class="btn" data-act="enviarNovoPag">Registrar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`);
+}
+function sheetGal(token) {
+  const g = ((S.snap && S.snap.aprovacao) || []).find(x => x.token === token); if (!g) return;
+  const mapa = {}; galerias().forEach(x => mapa[x.token] = x.caminho); const cam = mapa[token];
+  const com = Object.entries(g.listaComentarios || {}).filter(([, v]) => v && v.length);
+  abrir(`<h2 class="t">${esc(g.titulo || g.trabalhoNome)}</h2><div class="mut">${esc(g.clienteNome)}</div>
+  <div class="card" style="margin-top:12px">${g.selecionadas} selecionadas de ${num(g.incluida)} incluídas<br>${g.favoritas} favoritas<br>${g.finalizada ? 'Finalizada' + (g.finalizadaEm ? ' em ' + esc(g.finalizadaEm) : '') : g.reaberta ? 'Reaberta para o cliente' : 'Cliente ainda escolhendo'}</div>
+  ${com.length ? `<h2>Comentários</h2>${com.map(([f, v]) => `<div class="card"><b style="font-size:14px">${esc(f)}</b>${v.map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>`).join('')}` : ''}
+  ${cam ? `${g.finalizada ? `<button class="btn" data-act="aprov" data-v="aprov-reabrir|${esc(cam)}|${esc(g.titulo || g.trabalhoNome)}">Liberar para o cliente editar</button>` : ''}<button class="btn d" data-act="aprov" data-v="aprov-limpar|${esc(cam)}|${esc(g.titulo || g.trabalhoNome)}">Limpar seleção do cliente</button><div class="mut" style="margin-top:6px">O PC executa quando estiver ligado e pode abrir esta galeria na tela dele.</div>` : '<div class="mut">Esta galeria ainda não foi vinculada a um trabalho pelo PC; aguarde a próxima sincronização.</div>'}
+  <button class="btn s" data-act="fechar">Fechar</button>`);
+}
+function sheetCad(tipo, id) {
+  if (tipo === 'cli') { const c = clientes().find(x => x.id === id) || {}; const sts = Array.from(new Set(['lead'].concat(clientes().map(x => x.status).filter(Boolean))));
+    abrir(`<h2 class="t">${id ? 'Cliente' : 'Novo cliente'}</h2>${campo('Nome', 'f_nome', c.nome)}${campo('WhatsApp', 'f_whatsapp', c.whatsapp, 'tel')}${campo('E-mail', 'f_email', c.email, 'email')}${campo('Nascimento', 'f_nascimento', c.nascimento, 'date')}
+    <label for="f_status">Etapa</label><select id="f_status">${sts.map(s => `<option ${s === (c.status || 'lead') ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${campo('Próximo contato', 'f_proximoContato', c.proximoContato, 'date')}${campo('Origem', 'f_origem', c.origem)}<label for="f_observacoes">Observações</label><textarea id="f_observacoes">${esc(c.observacoes)}</textarea>
+    <button class="btn" data-act="salvarCad" data-v="cli|${esc(id || '')}">Salvar</button>${c.whatsapp ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/${esc(String(c.whatsapp).replace(/\D/g, ''))}">Abrir WhatsApp</a>` : ''}<button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`); }
+  else if (tipo === 'loc') { const c = locais().find(x => x.id === id) || {};
+    abrir(`<h2 class="t">${id ? 'Local' : 'Novo local'}</h2>${campo('Nome', 'f_nome', c.nome)}${campo('Endereço', 'f_endereco', c.endereco)}${campo('Bairro', 'f_bairro', c.bairro)}${campo('Cidade', 'f_cidade', c.cidade)}${campo('Estado', 'f_estado', c.estado)}${campo('Contato', 'f_contatoNome', c.contatoNome)}${campo('Telefone do contato', 'f_contatoTelefone', c.contatoTelefone, 'tel')}${campo('Distância até o local (km)', 'f_distanciaKm', c.distanciaKm, 'text', 'inputmode="decimal"')}<label for="f_observacoes">Observações</label><textarea id="f_observacoes">${esc(c.observacoes)}</textarea>
+    <button class="btn" data-act="salvarCad" data-v="loc|${esc(id || '')}">Salvar</button><button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`); }
+  else { const c = tarefas().find(x => x.id === id) || {};
+    abrir(`<h2 class="t">${id ? 'Tarefa' : 'Nova tarefa'}</h2>${campo('Tarefa', 'f_titulo', c.titulo)}<label for="f_notas">Notas</label><textarea id="f_notas">${esc(c.notas)}</textarea>
+    <label for="f_prioridade">Prioridade</label><select id="f_prioridade">${['alta', 'media', 'baixa'].map(p => `<option ${p === (c.prioridade || 'media') ? 'selected' : ''}>${p}</option>`).join('')}</select>
+    <button class="btn" data-act="salvarCad" data-v="tar|${esc(id || '')}">Salvar</button><button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`); }
+}
+function sheetPedidos() {
+  const loc = S.outbox.map(p => `<div class="card"><b>${esc(p.resumo || p.tipo)}</b><div class="mut">Guardado no celular, ainda não enviado ao Google</div></div>`).join('');
+  const rec = (S.recusados || []).map(p => `<div class="card"><b>${esc(p.resumo || p.tipo)}</b><div class="err">Recusado: ${esc(p.recusado)}</div></div>`).join('');
+  const nuv = ((S.snap && S.snap.pedidos) || []).slice().reverse().map(p => `<div class="card"><div class="row"><div class="sp"><b>${esc(p.resumo || p.tipo)}</b><div class="mut">${esc(p.criadoEm)}${p.msg && p.estado === 'erro' ? ' · ' + esc(p.msg) : ''}</div></div><span class="tag ${p.estado === 'feito' ? 'ok' : p.estado === 'erro' ? 'vm' : 'az'}">${p.estado === 'pendente' ? 'aguardando o PC' : p.estado === 'feito' ? 'aplicado' : 'erro'}</span></div>${p.estado === 'pendente' ? `<button class="btn s sm" style="margin-top:8px" data-act="cancelarPed" data-v="${esc(p.id)}">Cancelar</button>` : ''}</div>`).join('');
+  abrir(`<h2 class="t">Pedidos</h2><div class="mut">O que você alterou aqui. O PC aplica quando estiver ligado.</div><div style="margin-top:10px">${loc}${rec}${nuv || (loc || rec ? '' : vazio('Nenhum pedido.'))}</div><button class="btn s" data-act="fechar">Fechar</button>`);
+}
+function sheetConfig() {
+  const pc = pcStatus();
+  abrir(`<h2 class="t">Configurações</h2><div class="card" style="margin-top:12px"><div>${esc(pc.txt)}</div><div class="mut">Última cópia no PC: ${S.snap && S.snap.secoes && S.snap.secoes.trabalhos ? esc(S.snap.secoes.trabalhos.geradoEm) : '—'}</div><div class="mut">O app atualiza quando você abre (o iPhone não deixa sincronizar em segundo plano).</div></div>
+  <button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
+}
+
+/* ---------- ações ---------- */
+const A = {
+  tab: v => { S.tab = v; S.busca = ''; render(); window.scrollTo(0, 0); },
+  ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); },
+  fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(),
+  trab: v => sheetTrab(v), novoTrab: () => sheetNovoTrab(), gal: v => sheetGal(v),
+  pag: v => sheetPag((fin().pagamentos || []).find(p => p.id === v)), novoPag: () => sheetPag(null, ''), novoPagDe: v => sheetPag(null, v),
+  cli: v => sheetCad('cli', v), loc: v => sheetCad('loc', v), tar: v => sheetCad('tar', v),
+  novoCad: () => sheetCad(S.sub === 'clientes' ? 'cli' : S.sub === 'locais' ? 'loc' : 'tar', ''),
+  salvarData: v => { const d = val('f_data'); const t = trabPorCaminho(v); pedir('trabalho-data', { caminho: v, data: d }, 'Data do evento: ' + (t ? t.nome : '') + ' → ' + (dbr(d) || 'sem data')); },
+  enviarNovoTrab: () => { if (!val('f_nome')) return void ($('#ferr').textContent = 'Informe o nome.'); const d = { tipo: val('f_tipo'), nome: val('f_nome'), dataEvento: val('f_data'), clienteId: val('f_cli'), localId: val('f_loc') }; ['fotografia', 'edicao', 'redeSocial', 'album', 'video'].forEach(k => d[k] = val('f_' + k)); pedir('trabalho-novo', d, 'Novo trabalho: ' + d.nome); },
+  enviarNovoPag: () => { const v = Number(String(val('f_valor')).replace(/\./g, '').replace(',', '.')); if (!(v > 0)) return void ($('#ferr').textContent = 'Informe um valor maior que zero.'); if (!val('f_desc')) return void ($('#ferr').textContent = 'Informe a descrição.'); const t = trabPorCaminho(val('f_trab')); pedir('pagamento-novo', { caminhoTrabalho: val('f_trab'), descricao: val('f_desc'), valor: v, data: val('f_data'), status: val('f_st') }, 'Novo pagamento ' + brl(v) + ' — ' + (t ? t.nome : '')); },
+  pagStatus: v => { const [id, st] = v.split('|'); const p = (fin().pagamentos || []).find(x => x.id === id); pedir('pagamento-status', { id, status: st }, (st === 'pago' ? 'Recebido: ' : 'Voltar a pendente: ') + (p ? p.descricao + ' ' + brl(p.valor) : '')); },
+  aprov: v => { const [tipo, cam, nome] = v.split('|'); if (tipo === 'aprov-limpar' && !confirm('Limpar a seleção do cliente em "' + nome + '"? Isso apaga as escolhas dele.')) return; pedir(tipo, { caminho: cam }, (tipo === 'aprov-limpar' ? 'Limpar seleção: ' : 'Liberar seleção: ') + nome); },
+  salvarCad: v => { const [tipo, id] = v.split('|'); const campos = { cli: ['nome', 'whatsapp', 'email', 'nascimento', 'status', 'proximoContato', 'origem', 'observacoes'], loc: ['nome', 'endereco', 'bairro', 'cidade', 'estado', 'contatoNome', 'contatoTelefone', 'distanciaKm', 'observacoes'], tar: ['titulo', 'notas', 'prioridade'] }[tipo]; const d = {}; if (id) d.id = id; campos.forEach(k => d[k] = val('f_' + k));
+    if (tipo === 'loc') d.distanciaKm = d.distanciaKm ? Number(String(d.distanciaKm).replace(',', '.')) : null;
+    if (!(d.nome || d.titulo)) return void ($('#ferr').textContent = 'Preencha o nome.');
+    pedir({ cli: 'cliente-salvar', loc: 'local-salvar', tar: 'tarefa-salvar' }[tipo], d, (id ? 'Editar ' : 'Novo ') + { cli: 'cliente', loc: 'local', tar: 'tarefa' }[tipo] + ': ' + (d.nome || d.titulo)); },
+  tfeita: v => { const t = tarefas().find(x => x.id === v); if (!t) return; const st = t.status === 'concluida' ? 'aberta' : 'concluida'; pedir('tarefa-salvar', { id: v, status: st }, (st === 'concluida' ? 'Concluir tarefa: ' : 'Reabrir tarefa: ') + t.titulo); },
+  cancelarPed: async v => { try { await api('mobile-cancelar', { id: v }); } catch (e) { toast(e.message); } await carregar(); sheetPedidos(); },
+  salvarCfg: async () => { const c = lerCodigo(val('cod')); const p = val('p1'); const er = $('#cerr'); if (!c) return void (er.textContent = 'Código inválido. Copie de novo na página /mobile do PC.'); if (!/^\d{4,8}$/.test(p)) return void (er.textContent = 'O PIN precisa ter de 4 a 8 números.');
+    const salt = rid(); S.cfg = c; S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('cfg', c); await DB.set('pin', S.pin); render(); carregar(); },
+  entrar: async () => { const p = val('pinin'); if (!S.pin || (await hashPin(p, S.pin.salt)) !== S.pin.hash) { S.tent = (S.tent || 0) + 1; return mostrarLock('PIN incorreto' + (S.tent >= 5 ? '. Aguarde um pouco.' : '.')); } S.tent = 0; $('#lock').style.display = 'none'; $('#lock').innerHTML = ''; render(); carregar(); },
+  trocarPin: () => abrir(`<h2 class="t">Trocar PIN</h2><label for="p1">Novo PIN (4 a 8 números)</label><input id="p1" type="password" inputmode="numeric" maxlength="8"><button class="btn" data-act="gravarPin">Salvar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`),
+  gravarPin: async () => { const p = val('p1'); if (!/^\d{4,8}$/.test(p)) return void ($('#ferr').textContent = 'De 4 a 8 números.'); const salt = rid(); S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('pin', S.pin); fechar(); toast('PIN trocado.'); },
+  limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} location.reload(); },
+  sair: async () => { if (!confirm('Apagar a configuração e os dados deste celular? Pedidos ainda não enviados serão perdidos.')) return; for (const k of ['cfg', 'pin', 'snap', 'outbox']) await DB.del(k); location.reload(); }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
+$('#bk').addEventListener('click', fechar);
+document.addEventListener('input', e => { if (e.target.id !== 'busca') return; S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : listaCad(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { S.ocultoEm = Date.now(); return; }
+  if (S.cfg && S.pin && S.ocultoEm && Date.now() - S.ocultoEm > 120000) mostrarLock('');
+  else if (S.cfg && (!S.snapEm || Date.now() - S.snapEm > 30000)) carregar();
+});
+window.addEventListener('online', () => carregar());
+setInterval(() => { if (!document.hidden && S.cfg && $('#lock').style.display !== 'flex') carregar(); }, 90000);
+
+/* ---------- início ---------- */
+(async function () {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  S.cfg = (await DB.get('cfg')) || null; S.pin = (await DB.get('pin')) || null; S.outbox = (await DB.get('outbox')) || [];
+  const c = await DB.get('snap'); if (c && c.j) { S.snap = c.j; S.snapEm = c.em || 0; }
+  const m = location.hash.match(/cfg=([A-Za-z0-9_\-]+)/);   // link de configuração (opcional)
+  if (m && !S.cfg) { const cc = lerCodigo(m[1]); if (cc) { history.replaceState(null, '', location.pathname); renderConfig(); $('#cod').value = m[1]; } }
+  if (!S.cfg) return renderConfig();
+  render();
+  if (S.pin) mostrarLock(''); else carregar();
+})();
+</script>
+</body>
+</html>
