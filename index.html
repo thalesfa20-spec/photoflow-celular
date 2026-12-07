@@ -34,7 +34,7 @@ main{padding:12px 14px}
 .tag.ok{background:rgba(34,197,94,.15);color:var(--vd)}.tag.am{background:rgba(245,158,11,.15);color:var(--am)}.tag.vm{background:rgba(239,68,68,.15);color:var(--vm)}.tag.az{background:rgba(59,130,246,.15);color:var(--az)}
 h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 2px 8px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 7px;font-size:10.5px}nav button b{display:block;font-size:20px;font-weight:400}nav button.on{color:var(--az)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 7px;font-size:9px}nav button b{display:block;font-size:17px;font-weight:400}nav button.on{color:var(--az)} /* PF-MOBILE-V2: 9 abas */
 input,select,textarea{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
 textarea{min-height:76px}label{display:block;font-size:12px;color:var(--mut);margin:11px 2px 4px}
 .btn{background:var(--az);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:12px}
@@ -77,8 +77,8 @@ const DB = (() => {
   };
 })();
 
-const S = { cfg: null, pin: null, snap: null, snapEm: 0, outbox: [], tab: 'inicio', sub: 'clientes', busca: '', filtroTrab: 'andamento', filtroDin: 'receber', offline: false, erro: '', carregando: false, ocultoEm: 0 };
-const TABS = [['inicio','🏠','Início'],['agenda','📅','Agenda'],['trabalhos','📁','Trabalhos'],['aprov','✅','Aprovação'],['dinheiro','💰','Dinheiro'],['cad','👥','Cadastros']];
+const S = { cfg: null, pin: null, snap: null, snapEm: 0, outbox: [], tab: 'inicio', sub: 'clientes', busca: '', filtroTrab: 'andamento', filtroDin: 'receber', filtroOrc: 'todos', filtroCtr: 'todos', filtroTar: 'abertas', offline: false, erro: '', carregando: false, ocultoEm: 0 };   // PF-MOBILE-V2: filtros novos
+const TABS = [['inicio','🏠','Início'],['agenda','📅','Agenda'],['trabalhos','📁','Trabalhos'],['aprov','✅','Aprovação'],['dinheiro','💰','Dinheiro'],['orcamentos','🧾','Orçam.'],['contratos','📄','Contratos'],['central','💬','Central'],['cad','👥','Cadastros']];   // PF-MOBILE-V2
 
 /* ---------- acesso à cópia ---------- */
 const sec = n => (S.snap && S.snap.secoes && S.snap.secoes[n] && S.snap.secoes[n].dados) || null;
@@ -89,6 +89,13 @@ const tarefas = () => sec('tarefas') || [];
 const fin = () => sec('financas') || { resumo: {}, pagamentos: [], despesas: [] };
 const galerias = () => sec('galerias') || [];
 const trabPorCaminho = c => trabalhos().find(t => t.caminho === c);
+/* PF-MOBILE-V2: acessores das secoes novas da copia */
+const orcamentos = () => sec('orcamentos') || [];
+const contratos = () => sec('contratos') || [];
+const central = () => sec('central') || { modelos: [], historico: [] };
+const orcPorId = id => orcamentos().find(q => q.id === id);
+const ctrPorId = id => contratos().find(c => c.id === id);
+const cliPorId = id => clientes().find(c => c.id === id);
 
 /* ---------- conversa com o Google ---------- */
 async function api(action, extra) {
@@ -121,8 +128,8 @@ async function carregar() {
   }
   S.carregando = false; render();
 }
-async function pedir(tipo, dados, resumo) {
-  const ref = String(dados.id || dados.caminho || dados.caminhoTrabalho || '');
+async function pedir(tipo, dados, resumo, refForcado) {   // PF-MOBILE-V2: refForcado (ex.: clienteId da Central)
+  const ref = refForcado || String(dados.id || dados.caminho || dados.caminhoTrabalho || '');
   S.outbox.push({ idLocal: rid(), tipo, dados, resumo, ref, criadoEm: new Date().toISOString() });
   await salvarOutbox(); fechar(); render();
   toast('Pedido guardado. O PC aplica quando estiver ligado.');
@@ -208,15 +215,44 @@ function listaCad() {
   if (S.sub === 'clientes') { const l = clientes().filter(c => !q || norm(c.nome + ' ' + c.whatsapp + ' ' + c.email).includes(q)).sort((a, b) => norm(a.nome).localeCompare(norm(b.nome))); return l.map(c => `<div class="card t" data-act="cli" data-v="${esc(c.id)}"><div class="row"><div class="sp"><h3>${esc(c.nome)}</h3><div class="mut">${esc(c.whatsapp || c.email || '')}</div></div><span class="tag">${esc(c.status)}</span></div>${c.proximoContato ? `<div class="mut">Retorno: ${dbr(c.proximoContato)}</div>` : ''}${pendentesDe(c.id).map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`).join('') || vazio('Nenhum cliente.'); }
   if (S.sub === 'locais') { const l = locais().filter(c => !q || norm(c.nome + ' ' + c.cidade + ' ' + c.bairro).includes(q)); return l.map(c => `<div class="card t" data-act="loc" data-v="${esc(c.id)}"><h3>${esc(c.nome)}</h3><div class="mut">${esc([c.bairro, c.cidade].filter(Boolean).join(' · '))}${c.distanciaKm ? ' · ' + c.distanciaKm + ' km' : ''}</div></div>`).join('') || vazio('Nenhum local.'); }
   const ord = { alta: 0, media: 1, baixa: 2 };
-  const l = tarefas().filter(t => t.status !== 'arquivada' && (!q || norm(t.titulo + ' ' + t.notas).includes(q))).sort((a, b) => (a.status === 'concluida') - (b.status === 'concluida') || ord[a.prioridade] - ord[b.prioridade]);
-  return l.map(t => `<div class="card"><div class="row"><button class="ib" data-act="tfeita" data-v="${esc(t.id)}">${t.status === 'concluida' ? '☑' : '☐'}</button><div class="sp t" data-act="tar" data-v="${esc(t.id)}" style="cursor:pointer"><h3 style="${t.status === 'concluida' ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.titulo)}</h3><div class="mut">${esc(t.prioridade)}${t.notas ? ' · ' + esc(t.notas.slice(0, 60)) : ''}</div></div></div></div>`).join('') || vazio('Nenhuma tarefa.');
+  const l = tarefas().filter(t => (S.filtroTar === 'todas' || (S.filtroTar === 'arquivadas') === (t.status === 'arquivada')) && (!q || norm(t.titulo + ' ' + t.notas).includes(q))).sort((a, b) => (a.status === 'concluida') - (b.status === 'concluida') || ord[a.prioridade] - ord[b.prioridade]);   // PF-MOBILE-V2: ver arquivadas
+  return l.map(t => `<div class="card"><div class="row"><button class="ib" data-act="tfeita" data-v="${esc(t.id)}">${t.status === 'concluida' ? '☑' : '☐'}</button><div class="sp t" data-act="tar" data-v="${esc(t.id)}" style="cursor:pointer"><h3 style="${t.status === 'concluida' ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.titulo)}</h3><div class="mut">${esc(t.prioridade)}${t.notas ? ' · ' + esc(t.notas.slice(0, 60)) : ''}</div></div></div>${t.status === 'arquivada' ? '<span class="tag">arquivada</span>' : ''}<div class="row" style="margin-top:8px">${t.status === 'arquivada' ? `<button class="btn s sm" data-act="tarReabrir" data-v="${esc(t.id)}">Reabrir</button>` : `<button class="btn s sm" data-act="tarArq" data-v="${esc(t.id)}">Arquivar</button>`}<button class="btn d sm" data-act="tarDel" data-v="${esc(t.id)}">Excluir</button></div></div>`).join('') || vazio('Nenhuma tarefa.');   // PF-MOBILE-V2: arquivar/excluir na lista
 }
 function vCad() {
   return `<div class="seg">${[['clientes','Clientes'],['locais','Locais'],['tarefas','Tarefas']].map(([k, n]) => `<button class="${S.sub === k ? 'on' : ''}" data-act="sub" data-v="${k}">${n}</button>`).join('')}</div>
+  ${S.sub === 'tarefas' ? `<div class="seg">${[['abertas','Abertas'],['arquivadas','Arquivadas'],['todas','Todas']].map(([k, n]) => `<button class="${S.filtroTar === k ? 'on' : ''}" data-act="ftar" data-v="${k}">${n}</button>`).join('')}</div>` : ''}   <!-- PF-MOBILE-V2: filtro de tarefas -->
   <input id="busca" placeholder="Buscar" value="${esc(S.busca)}" style="margin-bottom:10px"><div id="lista">${listaCad()}</div><button class="fab" data-act="novoCad">+ ${S.sub === 'clientes' ? 'Cliente' : S.sub === 'locais' ? 'Local' : 'Tarefa'}</button>`;
 }
-const VIEWS = { inicio: vInicio, agenda: vAgenda, trabalhos: vTrabalhos, aprov: vAprov, dinheiro: vDinheiro, cad: vCad };
-const TITULOS = { inicio: 'PhotoFlow', agenda: 'Agenda', trabalhos: 'Trabalhos', aprov: 'Aprovação', dinheiro: 'Dinheiro', cad: 'Cadastros' };
+function listaOrc() {
+  const q = norm(S.busca), f = S.filtroOrc;
+  const l = orcamentos().filter(o => (f === 'todos' || o.status === f) && (!q || norm((o.clienteNome || '') + ' ' + (o.tipoEvento || '')).includes(q))).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  return l.length ? l.map(o => { const pe = pendentesDe(o.id); const tag = o.status === 'aprovado' ? 'ok' : o.status === 'recusado' ? 'vm' : o.status === 'enviado' ? 'az' : '';
+    return `<div class="card t" data-act="orc" data-v="${esc(o.id)}"><div class="row"><div class="sp"><h3>${esc(o.clienteNome || 'Sem cliente')}</h3><div class="mut">${esc(o.tipoEvento || '')}${o.data ? ' · ' + dbr(o.data) : ''}${o.followupCount ? ' · follow-up ' + o.followupCount + 'x' : ''}</div></div><b>${brl(o.total)}</b></div><span class="tag ${tag}">${esc(o.status)}</span>${pe.map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`; }).join('') : vazio('Nenhum orçamento.');
+}
+function vOrcamentos() {
+  return `<div class="seg">${[['todos','Todos'],['rascunho','Rascunho'],['enviado','Enviado'],['aprovado','Aprovado'],['recusado','Recusado']].map(([k, n]) => `<button class="${S.filtroOrc === k ? 'on' : ''}" data-act="forc" data-v="${k}">${n}</button>`).join('')}</div>
+  <input id="busca" placeholder="Buscar cliente ou evento" value="${esc(S.busca)}" style="margin-bottom:10px"><div id="lista">${listaOrc()}</div><button class="fab" data-act="novoOrc">+ Orçamento</button>`;
+}
+function listaCtr() {
+  const q = norm(S.busca), f = S.filtroCtr;
+  const l = contratos().filter(c => (f === 'todos' || c.status === f) && (!q || norm((c.clienteNome || '') + ' ' + (c.tipoEvento || '')).includes(q))).sort((a, b) => num(b.numero) - num(a.numero));
+  return l.length ? l.map(c => { const pe = pendentesDe(c.id); const tag = c.status === 'assinado' ? 'ok' : c.status === 'cancelado' ? 'vm' : c.status === 'enviado' ? 'az' : '';
+    return `<div class="card t" data-act="ctr" data-v="${esc(c.id)}"><div class="row"><div class="sp"><h3>Contrato nº ${String(c.numero || '').padStart(4, '0')} — ${esc(c.clienteNome || 'Sem cliente')}</h3><div class="mut">${esc(c.tipoEvento || '')}${c.dataEvento ? ' · ' + dbr(c.dataEvento) : ''}</div></div><b>${brl(c.valorTotal)}</b></div><span class="tag ${tag}">${esc(c.status)}</span>${pe.map(x => `<span class="tag az">⏳ ${x}</span>`).join('')}</div>`; }).join('') : vazio('Nenhum contrato.');
+}
+function vContratos() {
+  return `<div class="seg">${[['todos','Todos'],['rascunho','Rascunho'],['enviado','Enviado'],['assinado','Assinado'],['cancelado','Cancelado']].map(([k, n]) => `<button class="${S.filtroCtr === k ? 'on' : ''}" data-act="fctr" data-v="${k}">${n}</button>`).join('')}</div>
+  <input id="busca" placeholder="Buscar cliente ou evento" value="${esc(S.busca)}" style="margin-bottom:10px"><div id="lista">${listaCtr()}</div><button class="fab" data-act="novoCtr">+ Contrato</button>`;
+}
+function vCentral() {
+  const cen = central(), mods = cen.modelos || [], hist = (cen.historico || []).slice().reverse().slice(0, 15);
+  const estTag = e => e === 'envio_confirmado' ? 'ok' : e === 'descartada' ? 'vm' : 'az';
+  return `<div class="card"><b>${mods.length} modelo(s) salvo(s)</b><div class="mut">Modelos editados no PC. Os modelos padrão ficam no PC; no celular você usa os salvos ou escreve uma mensagem livre.</div></div>
+  <button class="btn" data-act="prepCentral" style="margin:0 0 10px">+ Preparar mensagem</button>
+  <h2>Histórico recente</h2>${hist.length ? hist.map(h => `<div class="card"><div class="row"><div class="sp"><h3>${esc(h.clienteNome || '')}</h3><div class="mut">${esc(h.modeloNome || '')}${h.trabalhoRotulo ? ' · ' + esc(h.trabalhoRotulo) : ''}</div></div><span class="tag ${estTag(h.estado)}">${esc(h.estado)}</span></div>${h.texto ? `<div class="mut">${esc(String(h.texto).slice(0, 120))}</div>` : ''}</div>`).join('') : vazio('Nenhuma mensagem registrada ainda.')}`;
+}
+/* PF-MOBILE-V2: telas de orcamentos, contratos e Central (a leitura vem das secoes novas da copia) */
+const VIEWS = { inicio: vInicio, agenda: vAgenda, trabalhos: vTrabalhos, aprov: vAprov, dinheiro: vDinheiro, orcamentos: vOrcamentos, contratos: vContratos, central: vCentral, cad: vCad };
+const TITULOS = { inicio: 'PhotoFlow', agenda: 'Agenda', trabalhos: 'Trabalhos', aprov: 'Aprovação', dinheiro: 'Dinheiro', orcamentos: 'Orçamentos', contratos: 'Contratos', central: 'Central WhatsApp', cad: 'Cadastros' };   // PF-MOBILE-V2
 
 function render() {
   if (!S.cfg) return renderConfig();
@@ -300,7 +336,105 @@ function sheetCad(tipo, id) {
   else { const c = tarefas().find(x => x.id === id) || {};
     abrir(`<h2 class="t">${id ? 'Tarefa' : 'Nova tarefa'}</h2>${campo('Tarefa', 'f_titulo', c.titulo)}<label for="f_notas">Notas</label><textarea id="f_notas">${esc(c.notas)}</textarea>
     <label for="f_prioridade">Prioridade</label><select id="f_prioridade">${['alta', 'media', 'baixa'].map(p => `<option ${p === (c.prioridade || 'media') ? 'selected' : ''}>${p}</option>`).join('')}</select>
-    <button class="btn" data-act="salvarCad" data-v="tar|${esc(id || '')}">Salvar</button><button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`); }
+    <button class="btn" data-act="salvarCad" data-v="tar|${esc(id || '')}">Salvar</button>${id ? `<button class="btn s" data-act="tarArq" data-v="${esc(id)}">Arquivar tarefa</button><button class="btn d" data-act="tarDel" data-v="${esc(id)}">Excluir tarefa</button>` : ''}<button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`); }   <!-- PF-MOBILE-V2 -->
+}
+/* PF-MOBILE-V2: editor de linhas (itens do orcamento, servicos do contrato, custos) */
+function numBR(s) { s = String(s == null ? '' : s).trim(); if (!s) return 0; if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); const v = parseFloat(s); return isNaN(v) ? 0 : v; }
+function linhaItemHTML(nome, valor, qtd) {
+  return `<div class="lirow" style="display:flex;gap:6px;margin-bottom:6px"><input class="li-nome" placeholder="Item" value="${esc(nome == null ? '' : nome)}" style="flex:1;min-width:0"><input class="li-valor" placeholder="R$" inputmode="decimal" value="${esc(valor == null ? '' : valor)}" style="flex:none;width:92px"><input class="li-qtd" placeholder="qtd" inputmode="numeric" value="${esc(qtd == null ? 1 : qtd)}" style="flex:none;width:52px"><button type="button" class="ib" style="flex:none" onclick="this.closest('.lirow').remove();atualizarTotais()">×</button></div>`;
+}
+function linhaCustoHTML(nome, valor) {
+  return `<div class="lirow" style="display:flex;gap:6px;margin-bottom:6px"><input class="li-nome" placeholder="Custo" value="${esc(nome == null ? '' : nome)}" style="flex:1;min-width:0"><input class="li-valor" placeholder="R$" inputmode="decimal" value="${esc(valor == null ? '' : valor)}" style="flex:none;width:110px"><button type="button" class="ib" style="flex:none" onclick="this.closest('.lirow').remove();atualizarTotais()">×</button></div>`;
+}
+function coletarLinhas(contId) { const c = document.getElementById(contId); if (!c) return []; const out = []; c.querySelectorAll('.lirow').forEach(r => { const nome = ((r.querySelector('.li-nome') || {}).value || '').trim(); const valor = numBR((r.querySelector('.li-valor') || {}).value); const qtdEl = r.querySelector('.li-qtd'); const qtd = qtdEl ? (parseInt(qtdEl.value, 10) || 1) : 1; if (nome !== '' || valor > 0) out.push({ nome, valor, qtd }); }); return out; }
+function atualizarTotais() {
+  const it = coletarLinhas('f_itens'), sub = it.reduce((s, x) => s + x.valor * x.qtd, 0), desc = numBR(val('f_descPct')) || 0, cu = coletarLinhas('f_custos').reduce((s, x) => s + x.valor, 0);
+  const el = document.getElementById('f_totalPrev'); if (el) el.textContent = 'Subtotal ' + brl(sub) + (desc ? ' − desconto ' + desc + '%' : '') + (cu ? ' · custos ' + brl(cu) : '') + ' = ' + brl(sub * (1 - desc / 100));
+  const sv = coletarLinhas('f_servicos').reduce((s, x) => s + x.valor * x.qtd, 0);
+  const el2 = document.getElementById('f_totalPrevCtr'); if (el2) el2.textContent = sv ? 'Soma dos serviços: ' + brl(sv) + ' (deixe o valor total em branco para usar esta soma)' : '';
+}
+
+function sheetOrc(id) {
+  const q = orcPorId(id) || {};
+  const itens = (q.itens || []).length ? q.itens : [{ nome: '', valor: '', qtd: 1 }];
+  const custos = q.custos || [];
+  abrir(`<h2 class="t">${id ? 'Orçamento' : 'Novo orçamento'}${q.total ? ' · ' + brl(q.total) : ''}</h2><div class="mut">${id ? esc(q.clienteNome || '') + ' · ' + esc(q.status || '') : 'Cria no PC quando ele estiver ligado.'}</div>
+  <label for="f_cli">Cliente</label><select id="f_cli"><option value="">—</option>${clientes().map(c => `<option value="${esc(c.id)}" ${c.id === q.clienteId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>
+  <label for="f_trab">Trabalho (opcional)</label><select id="f_trab"><option value="">—</option>${trabalhos().map(t => `<option value="${esc(t.caminho)}" ${t.caminho === q.caminhoTrabalho ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
+  <label for="f_loc">Local</label><select id="f_loc"><option value="">—</option>${locais().map(c => `<option value="${esc(c.id)}" ${c.id === q.localId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>
+  ${campo('Tipo de evento', 'f_tipo', q.tipoEvento)}${campo('Data do evento', 'f_data', q.data ? String(q.data).slice(0, 10) : '', 'date')}
+  <label for="f_status">Status</label><select id="f_status">${[['rascunho','Rascunho'],['enviado','Enviado'],['aprovado','Aprovado'],['recusado','Recusado']].map(([k, n]) => `<option value="${k}" ${k === (q.status || 'rascunho') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <div class="row"><div style="flex:1">${campo('Horas', 'f_horas', q.horas == null ? '' : q.horas, 'text', 'inputmode="decimal"')}</div><div style="flex:1">${campo('Pessoas', 'f_pessoas', q.pessoas == null ? '' : q.pessoas, 'text', 'inputmode="numeric"')}</div></div>
+  <h2>Itens</h2><div id="f_itens">${itens.map(i => linhaItemHTML(i.nome, i.valor, i.qtd)).join('')}</div><button class="btn s sm" data-act="addLinha" data-v="f_itens">+ Adicionar item</button>
+  <h2>Custos previstos</h2><div id="f_custos">${custos.map(cu => linhaCustoHTML(cu.nome, cu.valor)).join('')}</div><button class="btn s sm" data-act="addLinha" data-v="f_custos">+ Adicionar custo</button>
+  <div class="row" style="margin-top:8px"><div style="flex:1">${campo('Desconto (%)', 'f_descPct', q.descontoPct || '', 'text', 'inputmode="decimal"')}</div><div style="flex:1">${campo('Motivo do desconto', 'f_descMot', q.descontoMotivo)}</div></div>
+  <div class="card" style="margin-top:10px"><b id="f_totalPrev"></b></div>
+  ${id ? `<div class="mut">Follow-up: ${num(q.followupCount)} enviado(s)${q.followupSentAt ? ' · último ' + esc(String(q.followupSentAt).slice(0, 10)) : ''}</div>` : ''}
+  <button class="btn" data-act="salvarOrc" data-v="${esc(id || '')}">Salvar orçamento</button>
+  ${id ? `<button class="btn s" data-act="orcFollow" data-v="${esc(id)}|enviado">Follow-up enviado</button><button class="btn s" data-act="orcFollow" data-v="${esc(id)}|dispensado">Dispensar follow-up</button><button class="btn g" data-act="orcVirar" data-v="${esc(id)}">Virar contrato</button><button class="btn d" data-act="orcDel" data-v="${esc(id)}">Excluir orçamento</button>` : ''}
+  <button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`);
+  atualizarTotais();
+}
+function sheetCtr(id) {
+  const c = ctrPorId(id) || {};
+  const serv = (c.servicos || []).length ? c.servicos : [{ nome: '', valor: '', qtd: 1 }];
+  abrir(`<h2 class="t">${id ? 'Contrato nº ' + String(c.numero || '').padStart(4, '0') : 'Novo contrato'}</h2><div class="mut">${id ? esc(c.clienteNome || '') + ' · ' + esc(c.status || '') : 'Cria no PC quando ele estiver ligado.'}</div>
+  <label for="f_cli">Cliente (cadastro)</label><select id="f_cli"><option value="">—</option>${clientes().map(x => `<option value="${esc(x.id)}" ${x.id === c.clienteId ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+  ${campo('Cliente (nome, se não estiver no cadastro)', 'f_cliNome', c.clienteNome)}
+  <label for="f_trab">Trabalho (opcional)</label><select id="f_trab"><option value="">—</option>${trabalhos().map(t => `<option value="${esc(t.caminho)}" ${t.caminho === c.caminhoTrabalho ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
+  ${campo('Tipo de evento', 'f_tipo', c.tipoEvento)}${campo('Data do evento', 'f_data', c.dataEvento ? String(c.dataEvento).slice(0, 10) : '', 'date')}
+  <label for="f_loc">Local (cadastro)</label><select id="f_loc"><option value="">—</option>${locais().map(x => `<option value="${esc(x.id)}" ${x.id === c.localId ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+  ${campo('Local (texto)', 'f_locNome', c.localEvento)}${campo('Cidade do evento', 'f_cidade', c.cidadeEvento)}
+  <h2>Serviços</h2><div id="f_servicos">${serv.map(s => linhaItemHTML(s.nome, s.valor, s.qtd)).join('')}</div><button class="btn s sm" data-act="addLinha" data-v="f_servicos">+ Adicionar serviço</button>
+  <div class="card" style="margin-top:10px"><b id="f_totalPrevCtr"></b></div>
+  ${campo('Valor total (R$ — em branco usa a soma dos serviços)', 'f_vtotal', c.valorTotal || '', 'text', 'inputmode="decimal"')}
+  <div class="row"><div style="flex:1">${campo('Sinal (R$)', 'f_sinal', c.sinalValor || '', 'text', 'inputmode="decimal"')}</div><div style="flex:1">${campo('Vencimento do sinal', 'f_sinalVenc', c.sinalVencimento ? String(c.sinalVencimento).slice(0, 10) : '', 'date')}</div></div>
+  ${campo('Parcelas', 'f_parc', c.parcelas || 1, 'text', 'inputmode="numeric"')}
+  ${campo('Forma de pagamento', 'f_pgForma', c.pagamentoForma)}${campo('Condições de pagamento', 'f_pgCond', c.pagamentoCondicoes)}${campo('Prazo de entrega', 'f_prazo', c.prazoEntrega)}${campo('Multa de cancelamento', 'f_multa', c.multaCancelamento)}${campo('Foro', 'f_foro', c.foro)}
+  <label for="f_obs">Observações</label><textarea id="f_obs">${esc(c.obs)}</textarea>
+  <label for="f_status">Status</label><select id="f_status">${[['rascunho','Rascunho'],['enviado','Enviado']].map(([k, n]) => `<option value="${k}" ${k === (c.status || 'rascunho') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <div class="mut">Assinar e cancelar são botões separados abaixo — o formulário não muda um contrato assinado para rascunho.</div>
+  <button class="btn" data-act="salvarCtr" data-v="${esc(id || '')}">Salvar contrato</button>
+  ${id ? `<button class="btn s" data-act="ctrStatus" data-v="${esc(id)}|enviado">Marcar como enviado</button><button class="btn g" data-act="ctrStatus" data-v="${esc(id)}|assinado">Marcar como assinado</button><button class="btn s" data-act="ctrStatus" data-v="${esc(id)}|rascunho">Voltar para rascunho</button><button class="btn s" data-act="ctrLancar" data-v="${esc(id)}">Lançar no financeiro</button><button class="btn d" data-act="ctrStatus" data-v="${esc(id)}|cancelado">Cancelar contrato</button><button class="btn d" data-act="ctrDel" data-v="${esc(id)}">Excluir contrato</button>` : ''}
+  <button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`);
+  atualizarTotais();
+}
+function montarCentral() {
+  const cen = central(), cid = val('f_ccli'), cam = val('f_ctrab'), mid = val('f_cmod');
+  const c = cliPorId(cid) || {}, t = trabPorCaminho(cam) || null;
+  const orcs = orcamentos().filter(q => q.clienteId === cid).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  const q = orcs[0] || null;
+  const h = new Date().getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const vars = { saudacao: saud, primeiro_nome: String(c.nome || '').split(' ')[0] || '', tipo_evento: (t && t.tipo) || (q && q.tipoEvento) || '', data_evento: dbr((t && t.dataEventoIso) || (q && q.data) || ''), valor_orcamento: q ? brl(q.total) : '', servicos_orcamento: q ? (q.itens || []).map(i => i.nome).filter(Boolean).join(', ') : '', assinatura: '', apresentacao: '' };
+  const mod = (cen.modelos || []).find(m => m.id === mid);
+  let texto = mod ? String(mod.texto || '') : '';
+  texto = texto.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (m, k) => { const v = vars[k.toLowerCase()]; return v ? v : m; });
+  const faltam = Array.from(new Set(Array.from(texto.matchAll(/\{\{\s*([a-z_]+)\s*\}\}/gi)).map(x => x[1])));
+  document.getElementById('f_ctexto').value = texto;
+  const f = document.getElementById('f_cfaltam'); if (f) f.textContent = faltam.length ? 'Faltou preencher: ' + faltam.join(', ') + ' — complete no texto antes de enviar.' : '';
+}
+function entradaCentral(estado) {
+  const cid = val('f_ccli'), cam = val('f_ctrab'), mid = val('f_cmod');
+  const c = cliPorId(cid) || {}, t = trabPorCaminho(cam) || null;
+  const mod = (central().modelos || []).find(m => m.id === mid) || {};
+  const orcs = orcamentos().filter(q => q.clienteId === cid).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  const agora = new Date().toISOString();
+  return { id: 'mob' + rid(), clienteId: cid, clienteNome: c.nome || '', caminho: cam, jobId: (t && (t.jobId || '')) || '', trabalhoRotulo: t ? t.nome : '', orcamentoId: (orcs[0] || {}).id || '', modeloId: mid || 'livre', modeloNome: mod.finalidade || mod.nome || 'Mensagem livre', categoria: mod.categoria || '', telefoneFinal: String(c.whatsapp || '').replace(/\D/g, '').slice(-4), estado, preparadaEm: agora, abertoEm: estado === 'whatsapp_aberto' ? agora : '', confirmadoEm: estado === 'envio_confirmado' ? agora : '', proximoRetorno: '', obs: '', texto: val('f_ctexto') };
+}
+function sheetCentralPrep() {
+  const cen = central(), mods = (cen.modelos || []).filter(m => m.ativo !== false);
+  abrir(`<h2 class="t">Preparar mensagem</h2><div class="mut">Monta o texto com os dados do cliente. Nada é enviado sozinho: você copia ou abre no WhatsApp e confirma aqui.</div>
+  <label for="f_ccli">Cliente</label><select id="f_ccli">${clientes().map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
+  <label for="f_ctrab">Trabalho (opcional)</label><select id="f_ctrab"><option value="">—</option>${trabalhos().map(t => `<option value="${esc(t.caminho)}">${esc(t.nome)}</option>`).join('')}</select>
+  <label for="f_cmod">Modelo</label><select id="f_cmod">${mods.length ? mods.map(m => `<option value="${esc(m.id)}">${esc(m.finalidade || m.nome || m.id)}</option>`).join('') : '<option value="">Mensagem livre (sem modelo salvo)</option>'}</select>
+  ${mods.length ? '' : '<div class="mut" style="margin-top:6px">Nenhum modelo salvo no PC ainda. Os modelos padrão ficam no PC; aqui dá para escrever a mensagem livre e registrar no histórico.</div>'}
+  <button class="btn s" data-act="montarCentral">Montar texto</button>
+  <label for="f_ctexto">Texto</label><textarea id="f_ctexto" style="min-height:160px"></textarea><div class="mut" id="f_cfaltam"></div>
+  <button class="btn" data-act="copiarCentral">Copiar texto</button>
+  <button class="btn g" data-act="abrirWaCentral">Abrir no WhatsApp</button>
+  <button class="btn s" data-act="salvarPrepCentral">Salvar como preparada</button>
+  <button class="btn s" data-act="confirmarCentral">Confirmar envio</button>
+  <button class="btn s" data-act="fechar">Fechar</button><div class="err" id="ferr"></div>`);
 }
 function sheetPedidos() {
   const loc = S.outbox.map(p => `<div class="card"><b>${esc(p.resumo || p.tipo)}</b><div class="mut">Guardado no celular, ainda não enviado ao Google</div></div>`).join('');
@@ -317,7 +451,7 @@ function sheetConfig() {
 /* ---------- ações ---------- */
 const A = {
   tab: v => { S.tab = v; S.busca = ''; render(); window.scrollTo(0, 0); },
-  ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); },
+  ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); }, forc: v => { S.filtroOrc = v; render(); }, fctr: v => { S.filtroCtr = v; render(); }, ftar: v => { S.filtroTar = v; render(); },   // PF-MOBILE-V2
   fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(),
   trab: v => sheetTrab(v), novoTrab: () => sheetNovoTrab(), gal: v => sheetGal(v),
   pag: v => sheetPag((fin().pagamentos || []).find(p => p.id === v)), novoPag: () => sheetPag(null, ''), novoPagDe: v => sheetPag(null, v),
@@ -333,6 +467,25 @@ const A = {
     if (!(d.nome || d.titulo)) return void ($('#ferr').textContent = 'Preencha o nome.');
     pedir({ cli: 'cliente-salvar', loc: 'local-salvar', tar: 'tarefa-salvar' }[tipo], d, (id ? 'Editar ' : 'Novo ') + { cli: 'cliente', loc: 'local', tar: 'tarefa' }[tipo] + ': ' + (d.nome || d.titulo)); },
   tfeita: v => { const t = tarefas().find(x => x.id === v); if (!t) return; const st = t.status === 'concluida' ? 'aberta' : 'concluida'; pedir('tarefa-salvar', { id: v, status: st }, (st === 'concluida' ? 'Concluir tarefa: ' : 'Reabrir tarefa: ') + t.titulo); },
+  orc: v => sheetOrc(v), novoOrc: () => sheetOrc(''), ctr: v => sheetCtr(v), novoCtr: () => sheetCtr(''), prepCentral: () => sheetCentralPrep(),
+  salvarOrc: v => { const id = v || ''; const itens = coletarLinhas('f_itens'); if (!itens.length) return void ($('#ferr').textContent = 'Adicione ao menos um item.'); const d = { clienteId: val('f_cli'), caminhoTrabalho: val('f_trab'), localId: val('f_loc'), tipoEvento: val('f_tipo'), data: val('f_data'), status: val('f_status'), horas: val('f_horas') ? numBR(val('f_horas')) : null, pessoas: val('f_pessoas') ? (parseInt(val('f_pessoas'), 10) || null) : null, descontoPct: numBR(val('f_descPct')) || 0, descontoMotivo: val('f_descMot'), itens, custos: coletarLinhas('f_custos') }; if (id) d.id = id; const c = cliPorId(d.clienteId); pedir('orcamento-salvar', d, (id ? 'Editar orçamento: ' : 'Novo orçamento: ') + (c ? c.nome : (val('f_tipo') || ''))); },
+  orcFollow: v => { const [id, acao] = v.split('|'); const q = orcPorId(id); pedir('orcamento-followup', { id, acao }, 'Follow-up ' + acao + ': ' + (q ? q.clienteNome : '')); },
+  orcVirar: v => { const q = orcPorId(v); if (!confirm('Transformar este orçamento em contrato?')) return; pedir('orcamento-virar-contrato', { id: v }, 'Virar contrato: ' + (q ? q.clienteNome : '')); },
+  orcDel: v => { const q = orcPorId(v); if (!confirm('Excluir o orçamento' + (q ? ' de ' + q.clienteNome : '') + '? Não dá para desfazer.')) return; pedir('orcamento-excluir', { id: v }, 'Excluir orçamento: ' + (q ? q.clienteNome : '')); },
+  salvarCtr: v => { const id = v || ''; const d = { clienteId: val('f_cli'), clienteNome: val('f_cliNome'), tipoEvento: val('f_tipo'), dataEvento: val('f_data'), localId: val('f_loc'), localEvento: val('f_locNome'), cidadeEvento: val('f_cidade'), caminhoTrabalho: val('f_trab'), servicos: coletarLinhas('f_servicos'), valorTotal: numBR(val('f_vtotal')) || null, sinalValor: numBR(val('f_sinal')) || 0, sinalVencimento: val('f_sinalVenc'), parcelas: parseInt(val('f_parc'), 10) || 1, pagamentoForma: val('f_pgForma'), pagamentoCondicoes: val('f_pgCond'), prazoEntrega: val('f_prazo'), multaCancelamento: val('f_multa'), foro: val('f_foro'), obs: val('f_obs'), status: val('f_status'), modo: 'completo' }; if (id) d.id = id; if (!d.clienteId && !d.clienteNome) return void ($('#ferr').textContent = 'Informe o cliente.'); pedir('contrato-salvar', d, (id ? 'Editar contrato: ' : 'Novo contrato: ') + (d.clienteNome || (cliPorId(d.clienteId) || {}).nome || '')); },
+  ctrStatus: v => { const [id, st] = v.split('|'); const c = ctrPorId(id); if (st === 'cancelado' && !confirm('Cancelar o contrato' + (c ? ' de ' + c.clienteNome : '') + '? Os lançamentos pendentes dele são removidos do Financeiro.')) return; if (st === 'assinado' && !confirm('Marcar como assinado? Isso lança os pagamentos no Financeiro.')) return; pedir('contrato-status', { id, status: st }, 'Contrato ' + st + ': ' + (c ? c.clienteNome : '')); },
+  ctrLancar: v => { const c = ctrPorId(v); pedir('contrato-lancar', { id: v }, 'Lançar no financeiro: ' + (c ? c.clienteNome : '')); },
+  ctrDel: v => { const c = ctrPorId(v); if (!confirm('Excluir o contrato' + (c ? ' de ' + c.clienteNome : '') + '? Os lançamentos pendentes dele são removidos do Financeiro. Não dá para desfazer.')) return; pedir('contrato-excluir', { id: v }, 'Excluir contrato: ' + (c ? c.clienteNome : '')); },
+  montarCentral: () => montarCentral(),
+  copiarCentral: async () => { const tx = val('f_ctexto'); if (!tx) return void ($('#ferr').textContent = 'Monte o texto primeiro.'); try { await navigator.clipboard.writeText(tx); toast('Texto copiado.'); } catch (e) { const ta = document.getElementById('f_ctexto'); ta.select(); document.execCommand('copy'); toast('Texto copiado.'); } },
+  abrirWaCentral: () => { const tx = val('f_ctexto'); const c = cliPorId(val('f_ccli')) || {}; if (!tx) return void ($('#ferr').textContent = 'Monte o texto primeiro.'); let fone = String(c.whatsapp || '').replace(/\D/g, ''); if (fone && fone.length <= 11 && !fone.startsWith('55')) fone = '55' + fone; if (!fone) return void ($('#ferr').textContent = 'Este cliente não tem WhatsApp no cadastro.'); window.open('https://wa.me/' + fone + '?text=' + encodeURIComponent(tx), '_blank'); pedir('central-historico', entradaCentral('whatsapp_aberto'), 'WhatsApp aberto: ' + (c.nome || ''), c.id); },
+  salvarPrepCentral: () => { const c = cliPorId(val('f_ccli')) || {}; if (!c.id) return void ($('#ferr').textContent = 'Escolha um cliente.'); pedir('central-historico', entradaCentral('preparada'), 'Mensagem preparada: ' + (c.nome || ''), c.id); },
+  confirmarCentral: () => { const c = cliPorId(val('f_ccli')) || {}; if (!c.id) return void ($('#ferr').textContent = 'Escolha um cliente.'); pedir('central-historico', entradaCentral('envio_confirmado'), 'Envio confirmado: ' + (c.nome || ''), c.id); },
+  addLinha: v => { const c = document.getElementById(v); if (!c) return; c.insertAdjacentHTML('beforeend', v === 'f_custos' ? linhaCustoHTML('', '') : linhaItemHTML('', '', 1)); atualizarTotais(); },
+  tarArq: v => { const t = tarefas().find(x => x.id === v); pedir('tarefa-salvar', { id: v, status: 'arquivada' }, 'Arquivar tarefa: ' + (t ? t.titulo : '')); },
+  tarReabrir: v => { const t = tarefas().find(x => x.id === v); pedir('tarefa-salvar', { id: v, status: 'aberta' }, 'Reabrir tarefa: ' + (t ? t.titulo : '')); },
+  tarDel: v => { const t = tarefas().find(x => x.id === v); if (!confirm('Excluir a tarefa "' + (t ? t.titulo : '') + '"? Não dá para desfazer.')) return; pedir('tarefa-excluir', { id: v }, 'Excluir tarefa: ' + (t ? t.titulo : '')); },
+
   cancelarPed: async v => { try { await api('mobile-cancelar', { id: v }); } catch (e) { toast(e.message); } await carregar(); sheetPedidos(); },
   salvarCfg: async () => { const c = lerCodigo(val('cod')); const p = val('p1'); const er = $('#cerr'); if (!c) return void (er.textContent = 'Código inválido. Copie de novo na página /mobile do PC.'); if (!/^\d{4,8}$/.test(p)) return void (er.textContent = 'O PIN precisa ter de 4 a 8 números.');
     const salt = rid(); S.cfg = c; S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('cfg', c); await DB.set('pin', S.pin); render(); carregar(); },
@@ -344,7 +497,7 @@ const A = {
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
-document.addEventListener('input', e => { if (e.target.id !== 'busca') return; S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : listaCad(); });
+document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { S.ocultoEm = Date.now(); return; }
   if (S.cfg && S.pin && S.ocultoEm && Date.now() - S.ocultoEm > 120000) mostrarLock('');

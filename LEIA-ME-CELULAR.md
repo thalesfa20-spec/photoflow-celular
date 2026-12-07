@@ -22,4 +22,11 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 - O celular mostra a última cópia que o PhotoFlow enviou. A tela mostra se o PC está ligado.
 - O que você altera no celular vira um **pedido**. O PhotoFlow aplica quando estiver ligado (até ~45 segundos) e o resultado volta para o celular. Toque em 📨 para ver os pedidos.
 - O iPhone só sincroniza quando você abre o app.
-- O celular não apaga nada. Importar do cartão SD, DNG, Lightroom, CapCut e copiar arquivos continuam só no PC.
+- Na fase 2 o celular também exclui orçamentos, contratos e tarefas (sempre com confirmação e sempre pelas rotas do PC). Importar do cartão SD, DNG, Lightroom, CapCut e copiar arquivos continuam só no PC.
+
+## Fase 2 — orçamentos, contratos, tarefas e Central no celular <!-- PF-MOBILE-V2 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, cole o `nuvem\Code.gs` novo no Apps Script e publique **nova versão** da implantação (a mesma de sempre).
+2. Envie a pasta `mobile` de novo para o GitHub Pages (só os arquivos mudados: `index.html` e `sw.js`).
+3. No iPhone, abra o app e toque em Configurações > **Recarregar o app**. Aparecem as abas **Orçam.**, **Contratos** e **Central**.
+4. **Orçamentos:** dá para criar e editar (itens, custos, desconto, horas, pessoas), marcar follow-up, virar contrato e excluir. **Contratos:** dá para criar e editar (serviços, sinal, parcelas) e mudar o status — assinar lança os pagamentos no Financeiro do PC. **Tarefas:** dá para arquivar, ver as arquivadas e excluir. **Central:** monta a mensagem com os dados do cliente, copia ou abre no WhatsApp e registra no histórico do PC. Nada é enviado sozinho.
+5. Na fase 2 o celular também exclui orçamentos, contratos e tarefas (sempre com confirmação e sempre pelas rotas do PC). Importar do cartão SD, DNG, Lightroom, CapCut e copiar arquivos continuam só no PC.
