@@ -38,3 +38,10 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 4. **Início:** o cartão **Arquivos e backup** mostra se algum disco está ficando cheio; ao tocar, aparecem os discos, a lixeira, o backup automático, quantos trabalhos estão sem backup e a fila de conversão de DNG. É só consulta: copiar, converter e arquivar continuam no PhotoFlow do computador.
 5. **Dinheiro:** gráfico dos últimos 12 meses (recebido x pago) com o lucro do mês.
 6. **Mais rápido:** o celular só baixa o que mudou desde a última vez. Na primeira atualização depois de trocar o Code.gs ainda baixa tudo; depois fica bem mais leve.
+
+## Fase 4 — Tema igual ao do PC e Oportunidades <!-- PF-MOBILE-V4 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, cole o `nuvem\Code.gs` novo no Apps Script (conferindo a sua chave no topo) e publique **nova versão** da implantação.
+2. Envie a pasta `mobile` de novo para o GitHub Pages (`index.html` e `sw.js`).
+3. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase4 (08/12/2026)`.
+4. **Tema:** o app passa a usar o tema ativo do PhotoFlow (fundo, destaque, cores e cantos) e o nome do estúdio no Início. Para voltar ao visual padrão do celular: ⚙ > **Usar o tema padrão do celular** (e depois **Usar o tema do PC** para voltar). Se trocar o tema no PC, atualize o celular.
+5. **Oportunidades:** no Início, o cartão mostra aniversariantes do mês, quem fez 1 ano do trabalho e clientes sem contato há 12+ meses. Ao tocar, cada pessoa tem um botão de WhatsApp com uma mensagem sugerida que você pode mudar antes de enviar.

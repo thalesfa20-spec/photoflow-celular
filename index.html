@@ -45,16 +45,17 @@ nav button svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;st
 nav button span{display:block;height:12px}nav button.on{color:var(--az)}
 input,select,textarea{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
 textarea{min-height:76px}label{display:block;font-size:12px;color:var(--mut);margin:11px 2px 4px}
-.btn{background:var(--az);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:12px}
+.btn{background:var(--az);color:var(--on-az,#fff);border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;width:100%;margin-top:12px}
 .btn.s{background:var(--card2);color:var(--tx)}.btn.g{background:var(--vd)}.btn.d{background:var(--vm)}.btn.sm{width:auto;padding:8px 13px;font-size:14px;margin:0}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:0 0 10px}.seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0;border-radius:8px;font-size:14px}.seg button.on{background:var(--card);color:var(--tx)}
-.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--az);color:#fff;border:0;border-radius:99px;padding:13px 18px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--az);color:var(--on-az,#fff);border:0;border-radius:99px;padding:13px 18px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #bk{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:none}#sh{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:20px 20px 0 0;max-height:88%;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:none;border-top:1px solid var(--line)}
 #sh h2.t{margin:0 0 4px;font-size:19px;color:var(--tx);text-transform:none;letter-spacing:0}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
 #lock input{max-width:240px;text-align:center;font-size:26px;letter-spacing:.3em}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .err{color:var(--vm);font-size:14px;margin-top:8px}
+body.tema-pc{background-image:radial-gradient(900px 460px at -10% -6%,rgba(var(--glow-rgb,59,130,246),.28),transparent 65%);background-repeat:no-repeat}   /* PF-MOBILE-V4: brilho do tema do PC */
 </style>
 </head>
 <body>
@@ -193,7 +194,7 @@ function vInicio() {
     <div class="card"><div class="k">Tarefas abertas</div><div class="v">${abertas}</div></div></div>
   ${aprPend ? `<div class="card t" data-act="tab" data-v="aprov"><b>${aprPend}</b> seleção(ões) finalizada(s) pelo cliente <span class="mut">→ ver Aprovação</span></div>` : ''}
   ${contPend() ? `<div class="card t" data-act="pedidos"><b>${contPend()}</b> pedido(s) esperando o PC <span class="mut">→ ver</span></div>` : ''}
-  ${cardArquivos()}
+  ${cardOportunidades()}${cardArquivos()}
   <h2>Próximos eventos</h2>${prox.length ? prox.map(cardTrab).join('') : vazio('Nenhum evento com data definida.')}
   <h2>Atenção nesta semana</h2>${(s.eventos || []).slice(0, 6).map(e => `<div class="card t" data-act="trab" data-v="${esc(e.eventId)}"><div class="row"><div class="sp"><h3>${esc(e.cliente)}</h3><div class="mut">${esc(e.tipoEvento)} · ${dbr(e.data)}</div></div><span class="tag ${nivelTag(e.nivel)}">${esc(e.nivel)}</span></div>${(e.itens || []).slice(0, 3).map(i => `<div class="mut">• ${esc(i.titulo)} — ${esc(i.label)}</div>`).join('')}</div>`).join('') || vazio('Tudo em dia.')}`;
 }
@@ -283,10 +284,11 @@ const TITULOS = { inicio: 'PhotoFlow', agenda: 'Agenda', trabalhos: 'Trabalhos',
 
 function render(irAoTopo) {   // PF-MOBILE-MENU-V1: irAoTopo = trocou de aba
   if (!S.cfg) return renderConfig();
+  try { aplicarTema(); } catch (e) { }   // PF-MOBILE-V4: cores do tema do PC
   const mm = $('main'), rolagem = mm ? mm.scrollTop : 0, nv0 = $('nav'), navRol = nv0 ? nv0.scrollLeft : 0;
   const pc = pcStatus(), idadeCopia = S.snap ? Math.round((Date.now() - S.snapEm) / 60000) : null;
   let corpo = S.snap ? VIEWS[S.tab]() : (S.carregando ? vazio('Carregando…') : vazio('Sem dados ainda. Toque em ↻.'));
-  $('#app').innerHTML = `<header><h1>${TITULOS[S.tab]}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="config">⚙︎</button></header>
+  $('#app').innerHTML = `<header><h1>${esc(tituloTela())}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="config">⚙︎</button></header>
   <main>${S.offline ? `<div class="card" style="border-color:var(--am)">Sem internet. Mostrando a última cópia${idadeCopia != null ? ' (de ' + idadeCopia + ' min atrás)' : ''}. Seus pedidos ficam guardados e são enviados quando a conexão voltar.</div>` : ''}${S.erro ? `<div class="card" style="border-color:var(--vm)">${esc(S.erro)}</div>` : ''}${S.snap && S.snap.secoes && !S.snap.secoes.trabalhos ? '<div class="card">O PhotoFlow ainda não enviou os dados. Abra o PhotoFlow no PC.</div>' : ''}${corpo}</main>
   <nav>${TABS.map(([k, i, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg><span>${n}</span></button>`).join('')}</nav>`;
   const m2 = $('main'); if (m2) m2.scrollTop = irAoTopo ? 0 : rolagem;   // PF-MOBILE-MENU-V1
@@ -384,6 +386,58 @@ function sheetArquivos() {
   <h2>Fila de conversão (DNG)</h2><div class="card"><div class="mut">${f.rodando ? 'Rodando' : f.pausada ? 'Pausada' : 'Parada'} · na fila: <b>${num(f.itens)}</b> · falhas: <b>${num(f.falhas)}</b>${num(f.liberadoGb) ? ' · espaço liberado: <b>' + gbTxt(f.liberadoGb) + '</b>' : ''}</div></div>
   <button class="btn s" data-act="fechar">Fechar</button>`);
 }
+
+/* PF-MOBILE-V4: tema do PC no celular e oportunidades do CRM (SOMENTE LEITURA; nenhum pedido novo) */
+S.usarTema = (function () { try { return localStorage.getItem('pfm_usarTema') !== '0'; } catch (e) { return true; } })();
+function hexRgb(h) {
+  let m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(h || '').trim()); if (!m) return null;
+  let s = m[1]; if (s.length === 3) s = s.split('').map(c => c + c).join('');
+  const n = parseInt(s, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixHex(a, b, p) { const x = hexRgb(a), y = hexRgb(b); if (!x || !y) return a; return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * p).toString(16).padStart(2, '0')).join(''); }
+function lumi(h) { const c = hexRgb(h); if (!c) return 0; const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+function temaPc() { const t = sec('tema'); return t && t.tema && Object.keys(t.tema).length ? t.tema : null; }
+function aplicarTema() {
+  const r = document.documentElement, th = temaPc(), ligado = !!(S.usarTema && th);
+  const props = ['--bg', '--card', '--card2', '--line', '--tx', '--mut', '--az', '--vd', '--am', '--vm', '--r', '--on-az', '--glow-rgb'];
+  document.body.classList.toggle('tema-pc', ligado);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (!ligado) { props.forEach(p => r.style.removeProperty(p)); if (meta) meta.content = '#12141a'; return; }
+  const ok = (v, pad) => hexRgb(v) ? v : pad;
+  const bg = ok(th.bg, '#05060B'), az = ok(th.cBotao, ok(th.accent, '#9B9DFF'));
+  const alvo = lumi(bg) > 0.45 ? '#000000' : '#FFFFFF', set = (k, v) => r.style.setProperty(k, v);
+  set('--bg', bg); set('--card', mixHex(bg, alvo, 0.07)); set('--card2', mixHex(bg, alvo, 0.12)); set('--line', mixHex(bg, alvo, 0.17));
+  set('--tx', ok(th.text, '#F4F5FA')); set('--mut', ok(th.muted, '#8F93A8')); set('--az', az);
+  set('--on-az', ok(th.cTxtBotao, lumi(az) > 0.5 ? '#0B0D12' : '#FFFFFF'));
+  set('--vd', ok(th.cOk, '#34D399')); set('--am', ok(th.cWarn, '#F5C451')); set('--vm', ok(th.cDanger, '#FF5C5C'));
+  const rad = Number(th.radius); set('--r', (isFinite(rad) && rad > 0 ? Math.max(10, Math.min(22, Math.round(rad * 0.6))) : 14) + 'px');
+  set('--glow-rgb', hexRgb(ok(th.glow, az)).join(','));
+  if (meta) meta.content = bg;
+}
+function botaoTema() { return temaPc() ? `<button class="btn s" data-act="tema">${S.usarTema ? 'Usar o tema padrão do celular' : 'Usar o tema do PC'}</button>` : ''; }
+function alternarTema() { S.usarTema = !S.usarTema; try { localStorage.setItem('pfm_usarTema', S.usarTema ? '1' : '0'); } catch (e) { } render(); sheetConfig(); }
+function tituloTela() { if (S.tab === 'inicio' && S.usarTema) { const t = sec('tema'), n = t && String(t.nomeEstudio || '').trim(); if (n) return n; } return TITULOS[S.tab]; }
+
+function linkWa(tel, txt) { let d = String(tel || '').replace(/\D/g, ''); if (d.length < 10) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
+function cardOportunidades() {
+  const o = sec('crm'); if (!o) return '';
+  const a = (o.aniversarios || []).length, u = (o.umAno || []).length, i = (o.inativos || []).length;
+  if (!a && !u && !i) return '';
+  const partes = [a ? a + (a === 1 ? ' aniversariante no mês' : ' aniversariantes no mês') : '', u ? u + (u === 1 ? ' fez 1 ano' : ' fizeram 1 ano') : '', i ? i + ' sem contato há 12+ meses' : ''].filter(Boolean).join(' · ');
+  return `<div class="card t" id="card-oport" data-act="oport"><div class="row"><div class="sp"><h3>Oportunidades</h3><div class="mut">${esc(partes)}</div></div><span class="mut">→</span></div></div>`;
+}
+function sheetOportunidades() {
+  const o = sec('crm'); if (!o) return;
+  const prim = n => String(n || '').trim().split(/\s+/)[0] || '';
+  const linha = (nome, sub, tel, msg) => { const l = linkWa(tel, msg); return `<div class="card"><div class="row"><div class="sp"><h3>${esc(nome)}</h3><div class="mut">${esc(sub)}</div></div>${l ? `<a class="tag az" href="${esc(l)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : ''}</div></div>`; };
+  const bloco = (tit, arr, fn) => arr.length ? `<h2>${tit}</h2>${arr.map(fn).join('')}` : '';
+  abrir(`<h2 class="t">Oportunidades</h2><div class="mut">Quem vale um contato agora. O WhatsApp abre com uma mensagem sugerida que você pode mudar antes de enviar.</div>
+  ${bloco('Aniversariantes do mês', o.aniversarios || [], x => linha(x.nome, 'dia ' + num(x.dia) + (x.idade ? ' · ' + x.idade + ' anos' : ''), x.whatsapp, 'Oi, ' + prim(x.nome) + '! Feliz aniversário! 🎉'))}
+  ${bloco('Fizeram 1 ano', o.umAno || [], x => linha(x.nome, (x.tipo ? x.tipo + ' · ' : '') + esc0(x.dataIso), x.whatsapp, 'Oi, ' + prim(x.nome) + '! Faz um ano do nosso ' + (String(x.tipo || 'trabalho').toLowerCase()) + ' juntos. Que tal reviver essas fotos? 💙'))}
+  ${bloco('Sem contato há 12 meses ou mais', o.inativos || [], x => linha(x.nome, 'último trabalho em ' + esc0(x.ultimoIso) + (x.meses ? ' · há ' + num(x.meses) + ' meses' : ''), x.whatsapp, 'Oi, ' + prim(x.nome) + '! Quanto tempo! Vamos marcar um novo ensaio?'))}
+  <button class="btn s" data-act="fechar">Fechar</button>`);
+}
+const esc0 = iso => /^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) + '/' + String(iso).slice(0, 4) : String(iso || '');
 
 function sheetGal(token) {
   const g = ((S.snap && S.snap.aprovacao) || []).find(x => x.token === token); if (!g) return;
@@ -515,14 +569,14 @@ function sheetPedidos() {
 function sheetConfig() {
   const pc = pcStatus();
   abrir(`<h2 class="t">Configurações</h2><div class="card" style="margin-top:12px"><div>${esc(pc.txt)}</div><div class="mut">Última cópia no PC: ${S.snap && S.snap.secoes && S.snap.secoes.trabalhos ? esc(S.snap.secoes.trabalhos.geradoEm) : '—'}</div><div class="mut">O app atualiza quando você abre (o iPhone não deixa sincronizar em segundo plano).</div></div><div class="card"><div>Versão do app: <b>${esc(APP_VERSAO)}</b></div><div class="mut" style="margin-top:4px">${esc(diagTexto())}</div></div>
-  <button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
+  ${botaoTema()}<button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
 }
 
 /* ---------- ações ---------- */
 const A = {
   tab: v => { S.tab = v; S.busca = ''; render(true); },
   ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); }, forc: v => { S.filtroOrc = v; render(); }, fctr: v => { S.filtroCtr = v; render(); }, ftar: v => { S.filtroTar = v; render(); },   // PF-MOBILE-V2
-  fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(), arquivos: () => sheetArquivos(),
+  fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(), arquivos: () => sheetArquivos(), tema: () => alternarTema(), oport: () => sheetOportunidades(),
   trab: v => sheetTrab(v), novoTrab: () => sheetNovoTrab(), gal: v => sheetGal(v),
   pag: v => sheetPag((fin().pagamentos || []).find(p => p.id === v)), novoPag: () => sheetPag(null, ''), novoPagDe: v => sheetPag(null, v),
   cli: v => sheetCad('cli', v), loc: v => sheetCad('loc', v), tar: v => sheetCad('tar', v),
@@ -569,7 +623,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'fase3 (08/12/2026)';   // PF-MOBILE-V3
+const APP_VERSAO = 'fase4 (08/12/2026)';   // PF-MOBILE-V4
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;
