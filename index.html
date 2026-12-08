@@ -138,8 +138,14 @@ async function carregar() {
   if (!S.cfg || S.carregando) return;
   S.carregando = true; render();
   try {
-    let j = await api('mobile-ler');
-    if (await enviarOutbox()) j = await api('mobile-ler');
+    // PF-MOBILE-V3: o celular diz o que ja tem e o Google so manda o que mudou (se o Code.gs for antigo, manda tudo como antes)
+    const antigas = (S.snap && S.snap.secoes) || {}, vistos = {};
+    Object.keys(antigas).forEach(k => { if (antigas[k] && antigas[k].geradoMs) vistos[k] = antigas[k].geradoMs; });
+    let j = await api('mobile-ler', { vistos });
+    if (await enviarOutbox()) j = await api('mobile-ler', { vistos });
+    let faltou = false;
+    Object.keys(j.secoes || {}).forEach(k => { const x = j.secoes[k]; if (x && x.igual) { if (antigas[k]) j.secoes[k] = antigas[k]; else { delete j.secoes[k]; faltou = true; } } });
+    if (faltou) j = await api('mobile-ler');
     S.snap = j; S.snapEm = Date.now(); S.offline = false; S.erro = '';
     await DB.set('snap', { j, em: S.snapEm });
   } catch (e) {
@@ -187,6 +193,7 @@ function vInicio() {
     <div class="card"><div class="k">Tarefas abertas</div><div class="v">${abertas}</div></div></div>
   ${aprPend ? `<div class="card t" data-act="tab" data-v="aprov"><b>${aprPend}</b> seleção(ões) finalizada(s) pelo cliente <span class="mut">→ ver Aprovação</span></div>` : ''}
   ${contPend() ? `<div class="card t" data-act="pedidos"><b>${contPend()}</b> pedido(s) esperando o PC <span class="mut">→ ver</span></div>` : ''}
+  ${cardArquivos()}
   <h2>Próximos eventos</h2>${prox.length ? prox.map(cardTrab).join('') : vazio('Nenhum evento com data definida.')}
   <h2>Atenção nesta semana</h2>${(s.eventos || []).slice(0, 6).map(e => `<div class="card t" data-act="trab" data-v="${esc(e.eventId)}"><div class="row"><div class="sp"><h3>${esc(e.cliente)}</h3><div class="mut">${esc(e.tipoEvento)} · ${dbr(e.data)}</div></div><span class="tag ${nivelTag(e.nivel)}">${esc(e.nivel)}</span></div>${(e.itens || []).slice(0, 3).map(i => `<div class="mut">• ${esc(i.titulo)} — ${esc(i.label)}</div>`).join('')}</div>`).join('') || vazio('Tudo em dia.')}`;
 }
@@ -228,7 +235,7 @@ function listaDin() {
 function vDinheiro() {
   const r = (fin().resumo || {}).current || {};
   return `<div class="grid"><div class="card"><div class="k">Recebido (mês)</div><div class="v">${brl(r.recebido)}</div></div><div class="card"><div class="k">A receber</div><div class="v">${brl(r.aReceber)}</div></div><div class="card"><div class="k">Pago (mês)</div><div class="v">${brl(r.pago)}</div></div><div class="card"><div class="k">Lucro (mês)</div><div class="v">${brl(r.lucro)}</div></div></div>
-  <div class="seg">${[['receber','A receber'],['recebidos','Recebidos'],['pagar','A pagar']].map(([k, n]) => `<button class="${S.filtroDin === k ? 'on' : ''}" data-act="fdin" data-v="${k}">${n}</button>`).join('')}</div><div id="lista">${listaDin()}</div><button class="fab" data-act="novoPag">+ Pagamento</button>`;
+  ${graficoSerie()}<div class="seg">${[['receber','A receber'],['recebidos','Recebidos'],['pagar','A pagar']].map(([k, n]) => `<button class="${S.filtroDin === k ? 'on' : ''}" data-act="fdin" data-v="${k}">${n}</button>`).join('')}</div><div id="lista">${listaDin()}</div><button class="fab" data-act="novoPag">+ Pagamento</button>`;
 }
 function listaCad() {
   const q = norm(S.busca);
@@ -339,6 +346,45 @@ function sheetPag(p, caminhoFixo) {
   <label for="f_st">Situação</label><select id="f_st"><option value="pendente">A receber</option><option value="pago">Já recebido</option></select>
   <button class="btn" data-act="enviarNovoPag">Registrar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`);
 }
+/* PF-MOBILE-V3: grafico financeiro (ultimos 12 meses) e status de Arquivos (SOMENTE LEITURA) */
+const MESES_L = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+function graficoSerie() {
+  const s = (fin().serie || []).filter(x => x && typeof x === 'object');
+  if (s.length < 2) return '';
+  const W = 340, H = 130, pb = 18, ph = H - pb - 6, gw = W / s.length, bw = Math.max(4, gw * 0.32);
+  const max = Math.max(1, ...s.map(x => Math.max(num(x.recebido), num(x.pago))));
+  const bars = s.map((x, i) => {
+    const cx = i * gw + gw / 2, h1 = Math.max(0, num(x.recebido) / max * ph), h2 = Math.max(0, num(x.pago) / max * ph);
+    return `<rect x="${(cx - bw - 1).toFixed(1)}" y="${(6 + ph - h1).toFixed(1)}" width="${bw.toFixed(1)}" height="${h1.toFixed(1)}" rx="2" fill="var(--az)"/><rect x="${(cx + 1).toFixed(1)}" y="${(6 + ph - h2).toFixed(1)}" width="${bw.toFixed(1)}" height="${h2.toFixed(1)}" rx="2" fill="var(--am)"/><text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="var(--mut)">${MESES_L[((num(x.month) % 12) + 12) % 12]}</text>`;
+  }).join('');
+  return `<div class="card" id="grafico-serie"><div class="k">Últimos ${s.length} meses</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:6px" role="img" aria-label="Recebido e pago por mês">${bars}</svg><div class="mut" style="margin-top:4px"><span style="color:var(--az)">■</span> recebido &nbsp; <span style="color:var(--am)">■</span> pago &nbsp;·&nbsp; lucro do mês: ${brl(s[s.length - 1].lucro)}</div></div>`;
+}
+const gbTxt = v => num(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB';
+const nivelDisco = n => n === 'critico' ? ['vm', 'quase cheio'] : n === 'atencao' ? ['am', 'ficando cheio'] : ['ok', 'tudo certo'];
+function cardArquivos() {
+  const a = sec('arquivos'); if (!a) return '';
+  const ruim = (a.unidades || []).filter(u => u.nivel === 'critico' || u.nivel === 'atencao'), semBk = num((a.backup || {}).trabalhosSemBackup);
+  const alerta = !!a.pastaRaizAusente || ruim.length > 0;
+  const linha = a.pastaRaizAusente ? 'A pasta de trabalhos do PC não está disponível' : ruim.length ? ruim.map(u => esc((u.rotulo || u.letra) + ' ' + Math.round(num(u.livrePct)) + '% livre')).join(' · ') : 'Discos em dia' + (semBk ? ' · ' + semBk + ' trabalho(s) sem backup' : '');
+  return `<div class="card t" id="card-arquivos" data-act="arquivos"${alerta ? ' style="border-color:var(--am)"' : ''}><div class="row"><div class="sp"><h3>Arquivos e backup</h3><div class="mut">${linha}</div></div><span class="mut">→</span></div></div>`;
+}
+function sheetArquivos() {
+  const a = sec('arquivos'); if (!a) return;
+  const us = a.unidades || [], b = a.backup || {}, f = a.fila || {};
+  const unid = us.length ? us.map(u => {
+    const nv = nivelDisco(u.nivel), usado = Math.max(0, Math.min(100, 100 - num(u.livrePct)));
+    return `<div class="card"><div class="row"><div class="sp"><h3>${esc(u.rotulo || u.letra)}</h3><div class="mut">${esc(u.letra || '')}${u.papel ? ' · ' + esc(u.papel) : ''}${u.tipo ? ' · ' + esc(u.tipo) : ''}</div></div><span class="tag ${nv[0]}">${nv[1]}</span></div><div style="height:8px;background:var(--card2);border-radius:99px;margin:10px 0 6px;overflow:hidden"><div style="height:100%;width:${usado.toFixed(0)}%;background:${nv[0] === 'vm' ? 'var(--vm)' : nv[0] === 'am' ? 'var(--am)' : 'var(--az)'}"></div></div><div class="mut">${gbTxt(u.livreGb)} livres de ${gbTxt(u.totalGb)} (${Math.round(num(u.livrePct))}%)</div></div>`;
+  }).join('') : vazio('O PC ainda não enviou o status dos discos.');
+  const sn = v => v === true ? 'sim' : v === false ? 'não' : '—';
+  abrir(`<h2 class="t">Arquivos e backup</h2><div class="mut">Somente consulta. Copiar, converter DNG e arquivar são feitos no PhotoFlow do computador.</div>
+  ${a.pastaRaizAusente ? `<div class="card" style="margin-top:12px;border-color:var(--am)">A pasta de trabalhos do PC não está disponível agora (HD desconectado?).</div>` : ''}
+  <h2>Discos</h2>${unid}
+  ${num(a.lixeiraLotes) ? `<div class="card mut">Lixeira do PhotoFlow: ${gbTxt(a.lixeiraGb)} em ${num(a.lixeiraLotes)} lote(s).</div>` : ''}
+  <h2>Backup</h2><div class="card"><div class="mut">Backup automático ligado: <b>${sn(b.ativo)}</b><br>Disco de destino conectado: <b>${sn(b.destinoConectado)}</b>${b.proximo ? '<br>Próximo: <b>' + esc(b.proximo) + '</b>' : ''}${b.ultimo ? '<br>Último: <b>' + esc(typeof b.ultimo === 'string' ? b.ultimo : JSON.stringify(b.ultimo)) + '</b>' : ''}<br>Trabalhos com backup: <b>${num(b.trabalhosComBackup)}</b> · sem backup: <b${num(b.trabalhosSemBackup) ? ' style="color:var(--am)"' : ''}>${num(b.trabalhosSemBackup)}</b></div></div>
+  <h2>Fila de conversão (DNG)</h2><div class="card"><div class="mut">${f.rodando ? 'Rodando' : f.pausada ? 'Pausada' : 'Parada'} · na fila: <b>${num(f.itens)}</b> · falhas: <b>${num(f.falhas)}</b>${num(f.liberadoGb) ? ' · espaço liberado: <b>' + gbTxt(f.liberadoGb) + '</b>' : ''}</div></div>
+  <button class="btn s" data-act="fechar">Fechar</button>`);
+}
+
 function sheetGal(token) {
   const g = ((S.snap && S.snap.aprovacao) || []).find(x => x.token === token); if (!g) return;
   const mapa = {}; galerias().forEach(x => mapa[x.token] = x.caminho); const cam = mapa[token];
@@ -476,7 +522,7 @@ function sheetConfig() {
 const A = {
   tab: v => { S.tab = v; S.busca = ''; render(true); },
   ftrab: v => { S.filtroTrab = v; render(); }, fdin: v => { S.filtroDin = v; render(); }, sub: v => { S.sub = v; S.busca = ''; render(); }, forc: v => { S.filtroOrc = v; render(); }, fctr: v => { S.filtroCtr = v; render(); }, ftar: v => { S.filtroTar = v; render(); },   // PF-MOBILE-V2
-  fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(),
+  fechar: () => fechar(), recarregar: () => carregar(), config: () => sheetConfig(), pedidos: () => sheetPedidos(), arquivos: () => sheetArquivos(),
   trab: v => sheetTrab(v), novoTrab: () => sheetNovoTrab(), gal: v => sheetGal(v),
   pag: v => sheetPag((fin().pagamentos || []).find(p => p.id === v)), novoPag: () => sheetPag(null, ''), novoPagDe: v => sheetPag(null, v),
   cli: v => sheetCad('cli', v), loc: v => sheetCad('loc', v), tar: v => sheetCad('tar', v),
@@ -523,7 +569,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'menu-v2 (07/12/2026)';
+const APP_VERSAO = 'fase3 (08/12/2026)';   // PF-MOBILE-V3
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;

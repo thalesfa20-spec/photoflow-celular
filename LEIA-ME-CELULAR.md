@@ -30,3 +30,11 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 3. No iPhone, abra o app e toque em Configurações > **Recarregar o app**. Aparecem as abas **Orçam.**, **Contratos** e **Central**.
 4. **Orçamentos:** dá para criar e editar (itens, custos, desconto, horas, pessoas), marcar follow-up, virar contrato e excluir. **Contratos:** dá para criar e editar (serviços, sinal, parcelas) e mudar o status — assinar lança os pagamentos no Financeiro do PC. **Tarefas:** dá para arquivar, ver as arquivadas e excluir. **Central:** monta a mensagem com os dados do cliente, copia ou abre no WhatsApp e registra no histórico do PC. Nada é enviado sozinho.
 5. Na fase 2 o celular também exclui orçamentos, contratos e tarefas (sempre com confirmação e sempre pelas rotas do PC). Importar do cartão SD, DNG, Lightroom, CapCut e copiar arquivos continuam só no PC.
+
+## Fase 3 — Arquivos, gráfico e atualização mais rápida <!-- PF-MOBILE-V3 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, cole o `nuvem\\Code.gs` novo no Apps Script (conferindo a sua chave no topo) e publique **nova versão** da implantação (a mesma de sempre).
+2. Envie a pasta `mobile` de novo para o GitHub Pages (só os arquivos mudados: `index.html` e `sw.js`).
+3. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase3 (08/12/2026)`.
+4. **Início:** o cartão **Arquivos e backup** mostra se algum disco está ficando cheio; ao tocar, aparecem os discos, a lixeira, o backup automático, quantos trabalhos estão sem backup e a fila de conversão de DNG. É só consulta: copiar, converter e arquivar continuam no PhotoFlow do computador.
+5. **Dinheiro:** gráfico dos últimos 12 meses (recebido x pago) com o lucro do mês.
+6. **Mais rápido:** o celular só baixa o que mudou desde a última vez. Na primeira atualização depois de trocar o Code.gs ainda baixa tudo; depois fica bem mais leve.
