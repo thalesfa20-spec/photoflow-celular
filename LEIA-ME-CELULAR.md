@@ -45,3 +45,20 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 3. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase4 (08/12/2026)`.
 4. **Tema:** o app passa a usar o tema ativo do PhotoFlow (fundo, destaque, cores e cantos) e o nome do estúdio no Início. Para voltar ao visual padrão do celular: ⚙ > **Usar o tema padrão do celular** (e depois **Usar o tema do PC** para voltar). Se trocar o tema no PC, atualize o celular.
 5. **Oportunidades:** no Início, o cartão mostra aniversariantes do mês, quem fez 1 ano do trabalho e clientes sem contato há 12+ meses. Ao tocar, cada pessoa tem um botão de WhatsApp com uma mensagem sugerida que você pode mudar antes de enviar.
+
+## Fase 5 — Organização por trabalho e Relatório anual <!-- PF-MOBILE-V5 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, cole o `nuvem\Code.gs` novo no Apps Script (conferindo a sua chave no topo) e publique **nova versão** da implantação.
+2. Envie a pasta `mobile` de novo para o GitHub Pages (`index.html` e `sw.js`).
+3. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase5 (08/12/2026)`.
+4. **Organização:** abra um trabalho em andamento (aba Trabalhos) e toque em **Organização**. Mostra o plano, a equipe, o cronograma, a shotlist, os entregáveis, as tarefas e os equipamentos. É só consulta; para editar, use o PhotoFlow no computador. Pode levar até 15 minutos para refletir uma mudança feita no PC.
+5. **Relatório:** na aba Dinheiro, toque em **Relatório de AAAA** para ver totais, mês a mês, resultado por tipo de trabalho e os números dos orçamentos; o botão do ano anterior compara.
+
+
+## Fase 6 — Fotos na Aprovação, marcar na Organização, resumos e mensagens da Central <!-- PF-MOBILE-V6 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, cole o `nuvem\Code.gs` novo no Apps Script (conferindo a sua chave no topo) e publique **nova versão** da implantação.
+2. Envie a pasta `mobile` de novo para o GitHub Pages (`index.html` e `sw.js`).
+3. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase6 (10/12/2026)`.
+4. **Aprovação:** abra uma galeria e toque em **Ver as fotos**. Aparecem as miniaturas das fotos selecionadas, favoritas e comentadas pelo cliente (★ favorita, 💬 comentário). Toque numa foto para ampliar. As miniaturas só aparecem se a pasta das fotos no Drive estiver como "qualquer pessoa com o link", a mesma exigência da galeria do cliente.
+5. **Organização:** em Trabalhos > Organização, toque nas etiquetas para marcar passos manuais, itens da shotlist, entregáveis (pendente/entregue) e tarefas (pendente/concluída). Cada toque vira um pedido que o PC aplica em até ~45 segundos (aparece em 📨). Passos que o PhotoFlow detecta sozinho (contrato, sinal, backup, edição…) só mudam no computador. Se o computador estiver com a Organização aberta e o celular marcar algo, o PC avisa e recarrega em vez de gravar por cima.
+6. **Resumos:** em Cadastros, abra um cliente ou um local e toque em **Resumo do cliente** / **Resumo do local** (trabalhos, orçamentos, contratos, contratado, recebido e a receber). Atualiza a cada 30 minutos.
+7. **Oportunidades:** o WhatsApp usa os modelos "Retorno de cliente antigo", "Pós-venda" e o novo "Parabenizar o cliente no aniversário" da Central (o seu texto editado no PC, se houver) com o seu nome e o do estúdio na assinatura.
