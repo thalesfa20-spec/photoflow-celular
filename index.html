@@ -327,6 +327,7 @@ function mostrarLock(msg) {
   const l = $('#lock'); l.style.display = 'flex';
   l.innerHTML = `<div style="font-size:46px">📷</div><h2 style="text-transform:none;font-size:20px;color:var(--tx)">PhotoFlow</h2><input id="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button class="btn" style="max-width:240px" data-act="entrar">Entrar</button><div class="err" id="lerr">${esc(msg || '')}</div>`;
   setTimeout(() => { const i = $('#pinin'); if (i) i.focus(); }, 50);
+  { const i = $('#pinin'); if (i) i.addEventListener('input', () => { if (i.value.length >= 4) A.entrar('auto'); }); }   // PF-MOBILE-PIN-AUTO: entra sozinho quando o PIN bate
 }
 
 /* ---------- formulários ---------- */
@@ -812,7 +813,7 @@ const A = {
   cancelarPed: async v => { try { await api('mobile-cancelar', { id: v }); } catch (e) { toast(e.message); } await carregar(); sheetPedidos(); },
   salvarCfg: async () => { const c = lerCodigo(val('cod')); const p = val('p1'); const er = $('#cerr'); if (!c) return void (er.textContent = 'Código inválido. Copie de novo na página /mobile do PC.'); if (!/^\d{4,8}$/.test(p)) return void (er.textContent = 'O PIN precisa ter de 4 a 8 números.');
     const salt = rid(); S.cfg = c; S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('cfg', c); await DB.set('pin', S.pin); render(); carregar(); },
-  entrar: async () => { const p = val('pinin'); if (!S.pin || (await hashPin(p, S.pin.salt)) !== S.pin.hash) { S.tent = (S.tent || 0) + 1; return mostrarLock('PIN incorreto' + (S.tent >= 5 ? '. Aguarde um pouco.' : '.')); } S.tent = 0; $('#lock').style.display = 'none'; $('#lock').innerHTML = ''; render(); carregar(); },
+  entrar: async (auto) => { const p = val('pinin'); if (auto === 'auto' && ($('#lock').style.display === 'none' || !S.pin || (await hashPin(p, S.pin.salt)) !== S.pin.hash)) return; if (!S.pin || (await hashPin(p, S.pin.salt)) !== S.pin.hash) { S.tent = (S.tent || 0) + 1; return mostrarLock('PIN incorreto' + (S.tent >= 5 ? '. Aguarde um pouco.' : '.')); } S.tent = 0; $('#lock').style.display = 'none'; $('#lock').innerHTML = ''; render(); carregar(); },
   trocarPin: () => abrir(`<h2 class="t">Trocar PIN</h2><label for="p1">Novo PIN (4 a 8 números)</label><input id="p1" type="password" inputmode="numeric" maxlength="8"><button class="btn" data-act="gravarPin">Salvar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`),
   gravarPin: async () => { const p = val('p1'); if (!/^\d{4,8}$/.test(p)) return void ($('#ferr').textContent = 'De 4 a 8 números.'); const salt = rid(); S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('pin', S.pin); fechar(); toast('PIN trocado.'); },
   limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} try { await Promise.all(['index.html', 'sw.js', 'manifest.webmanifest'].map(f => fetch(f + '?v=' + Date.now(), { cache: 'reload' }))); } catch (e) {} location.reload(); },   // PF-MOBILE-MENU-V2
