@@ -1064,6 +1064,7 @@ function diagTexto() {
 (function () {
   const campo = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
   let t;
+  setInterval(() => { if (!campo(document.activeElement)) document.documentElement.classList.remove('digitando'); }, 400);   // PF-MOBILE-NAV-FIX: campo removido ainda em foco nao deixa o menu escondido
   document.addEventListener('focusin', e => { if (campo(e.target)) { clearTimeout(t); document.documentElement.classList.add('digitando'); } });
   document.addEventListener('focusout', e => { if (campo(e.target)) { clearTimeout(t); t = setTimeout(() => { if (!campo(document.activeElement)) { document.documentElement.classList.remove('digitando'); window.scrollTo(0, 0); } }, 150); } });
 })();
