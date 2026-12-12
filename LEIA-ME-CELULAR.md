@@ -69,3 +69,10 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 2. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase7 (11/12/2026)`.
 3. O app passa a usar a fonte, o fundo, o vidro e o estilo de cartões do tema do PC (Configurações > Tema, no PhotoFlow). Ao trocar o tema no PC, o celular acompanha na próxima atualização (cerca de 1 minuto com o PhotoFlow aberto; ou toque em ↻).
 4. A imagem de fundo enviada no PC não vai para o celular: ele usa o degradê/brilho do mesmo tema. Para voltar ao visual simples do celular, ⚙ > **Usar o tema padrão do celular**.
+
+
+## Fase 8 — Cobrança, busca, dia do trabalho, agenda, meta e resumo <!-- PF-MOBILE-V8 -->
+1. Rode o script no PC e envie a pasta `mobile` de novo ao GitHub Pages (`index.html` e `sw.js`). Não precisa de build nem de Apps Script.
+2. No iPhone: ⚙ > **Recarregar o app** (versão `fase8 (12/12/2026)`).
+3. Novidades: **Dinheiro** (meta do mês e cartão Cobranças, com WhatsApp pronto); **lupa** no topo (busca em tudo); **Início** (Hoje e amanhã, Resumo da semana); no **trabalho**: Modo dia do trabalho e Adicionar à agenda do iPhone; na **Agenda**: exportar eventos futuros.
+4. A meta do mês e a conferência de equipamentos ficam só neste iPhone.

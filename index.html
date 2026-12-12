@@ -70,6 +70,8 @@ body.tema-v7 .grid>.card:nth-child(3){--cg:rgba(251,146,60,.18)}
 body.tema-v7 .grid>.card:nth-child(4){--cg:rgba(244,114,182,.17)}
 body.tema-v7 #sh{background:var(--gl-sheet);border-top:1px solid var(--gl-border);-webkit-backdrop-filter:blur(var(--gl-blur)) saturate(150%);backdrop-filter:blur(var(--gl-blur)) saturate(150%)}
 body.tema-v7 .btn:not(.s){box-shadow:0 6px 18px rgba(var(--glow-rgb,59,130,246),.28)}
+/* PF-MOBILE-V8: com a lupa o topo ficou cheio; o texto do PC e o titulo encolhem em vez de empurrar os botoes para fora */
+header{gap:6px}header h1{flex:1 0 auto;white-space:nowrap}.chip{flex:0 1 auto;min-width:0;max-width:28vw;overflow:hidden;text-overflow:ellipsis}header .ib{width:34px;height:34px}
 body.tema-pc{background-image:radial-gradient(900px 460px at -10% -6%,rgba(var(--glow-rgb,59,130,246),.28),transparent 65%);background-repeat:no-repeat}   /* PF-MOBILE-V4: brilho do tema do PC */
 </style>
 </head>
@@ -209,7 +211,7 @@ function vInicio() {
     <div class="card"><div class="k">Tarefas abertas</div><div class="v">${abertas}</div></div></div>
   ${aprPend ? `<div class="card t" data-act="tab" data-v="aprov"><b>${aprPend}</b> seleção(ões) finalizada(s) pelo cliente <span class="mut">→ ver Aprovação</span></div>` : ''}
   ${contPend() ? `<div class="card t" data-act="pedidos"><b>${contPend()}</b> pedido(s) esperando o PC <span class="mut">→ ver</span></div>` : ''}
-  ${cardOportunidades()}${cardArquivos()}
+  ${cardDia()}${cardSemana()}${cardOportunidades()}${cardArquivos()}
   <h2>Próximos eventos</h2>${prox.length ? prox.map(cardTrab).join('') : vazio('Nenhum evento com data definida.')}
   <h2>Atenção nesta semana</h2>${(s.eventos || []).slice(0, 6).map(e => `<div class="card t" data-act="trab" data-v="${esc(e.eventId)}"><div class="row"><div class="sp"><h3>${esc(e.cliente)}</h3><div class="mut">${esc(e.tipoEvento)} · ${dbr(e.data)}</div></div><span class="tag ${nivelTag(e.nivel)}">${esc(e.nivel)}</span></div>${(e.itens || []).slice(0, 3).map(i => `<div class="mut">• ${esc(i.titulo)} — ${esc(i.label)}</div>`).join('')}</div>`).join('') || vazio('Tudo em dia.')}`;
 }
@@ -222,7 +224,7 @@ function vAgenda() {
   const sem = trabalhos().filter(t => !t.concluido && !t.dataEventoDefinida);
   const hoje = hojeIso(), fut = lista.filter(t => t.dataEventoIso >= hoje), pas = lista.filter(t => t.dataEventoIso < hoje).reverse();
   const grupo = arr => { let mes = '', out = ''; arr.forEach(t => { const m = t.dataEventoIso.slice(0, 7); if (m !== mes) { mes = m; out += `<h2>${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5) - 1]} ${m.slice(0, 4)}</h2>`; } out += cardTrab(t); }); return out; };
-  return (fut.length ? grupo(fut) : vazio('Nenhum evento futuro com data.')) + (sem.length ? `<h2>Sem data definida</h2>${sem.map(cardTrab).join('')}` : '') + (pas.length ? `<h2>Já passaram (não concluídos)</h2>${pas.slice(0, 8).map(cardTrab).join('')}` : '');
+  return botaoIcsTodos() + (fut.length ? grupo(fut) : vazio('Nenhum evento futuro com data.')) + (sem.length ? `<h2>Sem data definida</h2>${sem.map(cardTrab).join('')}` : '') + (pas.length ? `<h2>Já passaram (não concluídos)</h2>${pas.slice(0, 8).map(cardTrab).join('')}` : '');
 }
 function listaTrab() {
   const q = norm(S.busca), f = S.filtroTrab;
@@ -251,7 +253,7 @@ function listaDin() {
 function vDinheiro() {
   const r = (fin().resumo || {}).current || {};
   return `<div class="grid"><div class="card"><div class="k">Recebido (mês)</div><div class="v">${brl(r.recebido)}</div></div><div class="card"><div class="k">A receber</div><div class="v">${brl(r.aReceber)}</div></div><div class="card"><div class="k">Pago (mês)</div><div class="v">${brl(r.pago)}</div></div><div class="card"><div class="k">Lucro (mês)</div><div class="v">${brl(r.lucro)}</div></div></div>
-  ${graficoSerie()}${cardRelatorio()}<div class="seg">${[['receber','A receber'],['recebidos','Recebidos'],['pagar','A pagar']].map(([k, n]) => `<button class="${S.filtroDin === k ? 'on' : ''}" data-act="fdin" data-v="${k}">${n}</button>`).join('')}</div><div id="lista">${listaDin()}</div><button class="fab" data-act="novoPag">+ Pagamento</button>`;
+  ${cardMeta()}${cardCobrancas()}${graficoSerie()}${cardRelatorio()}<div class="seg">${[['receber','A receber'],['recebidos','Recebidos'],['pagar','A pagar']].map(([k, n]) => `<button class="${S.filtroDin === k ? 'on' : ''}" data-act="fdin" data-v="${k}">${n}</button>`).join('')}</div><div id="lista">${listaDin()}</div><button class="fab" data-act="novoPag">+ Pagamento</button>`;
 }
 function listaCad() {
   const q = norm(S.busca);
@@ -303,7 +305,7 @@ function render(irAoTopo) {   // PF-MOBILE-MENU-V1: irAoTopo = trocou de aba
   const mm = $('main'), rolagem = mm ? mm.scrollTop : 0, nv0 = $('nav'), navRol = nv0 ? nv0.scrollLeft : 0;
   const pc = pcStatus(), idadeCopia = S.snap ? Math.round((Date.now() - S.snapEm) / 60000) : null;
   let corpo = S.snap ? VIEWS[S.tab]() : (S.carregando ? vazio('Carregando…') : vazio('Sem dados ainda. Toque em ↻.'));
-  $('#app').innerHTML = `<header><h1>${esc(tituloTela())}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="config">⚙︎</button></header>
+  $('#app').innerHTML = `<header><h1>${esc(tituloTela())}</h1><span class="chip ${pc.ok ? 'ok' : 'er'}">${esc(pc.txt)}</span><button class="ib" data-act="pedidos" title="Pedidos">${contPend() ? contPend() : '📨'}</button><button class="ib" data-act="recarregar">${S.carregando ? '…' : '↻'}</button><button class="ib" data-act="busca" title="Buscar">🔍</button><button class="ib" data-act="config">⚙︎</button></header>
   <main>${S.offline ? `<div class="card" style="border-color:var(--am)">Sem internet. Mostrando a última cópia${idadeCopia != null ? ' (de ' + idadeCopia + ' min atrás)' : ''}. Seus pedidos ficam guardados e são enviados quando a conexão voltar.</div>` : ''}${S.erro ? `<div class="card" style="border-color:var(--vm)">${esc(S.erro)}</div>` : ''}${S.snap && S.snap.secoes && !S.snap.secoes.trabalhos ? '<div class="card">O PhotoFlow ainda não enviou os dados. Abra o PhotoFlow no PC.</div>' : ''}${corpo}</main>
   <nav>${TABS.map(([k, i, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg><span>${n}</span></button>`).join('')}</nav>`;
   const m2 = $('main'); if (m2) m2.scrollTop = irAoTopo ? 0 : rolagem;   // PF-MOBILE-MENU-V1
@@ -341,7 +343,7 @@ function sheetTrab(caminho) {
   ${(t.pendencias || []).length ? `<div class="card"><b>Pendências</b>${t.pendencias.slice(0, 8).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>` : ''}
   ${(t.proximosPassos || []).length ? `<div class="card"><b>Próximos passos</b>${t.proximosPassos.slice(0, 6).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>` : ''}
   ${campo('Data do evento', 'f_data', t.dataEventoDefinida ? t.dataEventoIso : '', 'date')}<button class="btn" data-act="salvarData" data-v="${esc(caminho)}">Salvar data do evento</button>
-  ${botaoOrg(caminho)}<button class="btn s" data-act="novoPagDe" data-v="${esc(caminho)}">+ Pagamento deste trabalho</button><button class="btn s" data-act="fechar">Fechar</button>`);
+  ${botoesDia(caminho)}${botaoOrg(caminho)}<button class="btn s" data-act="novoPagDe" data-v="${esc(caminho)}">+ Pagamento deste trabalho</button><button class="btn s" data-act="fechar">Fechar</button>`);
 }
 function sheetNovoTrab() {
   const tipos = Array.from(new Set(['Casamento', '15 Anos', 'Ensaio', 'Evento', 'Corporativo', 'Outro'].concat(trabalhos().map(t => t.tipo).filter(Boolean))));
@@ -356,7 +358,7 @@ function sheetPag(p, caminhoFixo) {
   if (p) {
     const pago = p.status === 'pago' || p.status === 'recebido', t = trabPorCaminho(p.caminhoTrabalho);
     return abrir(`<h2 class="t">${esc(p.descricao)}</h2><div class="mut">${esc(t ? t.nome : '')}</div><div class="v" style="margin:10px 0">${brl(p.valor)}</div><div class="mut">${pago ? 'Recebido em ' + dbr(p.pagoEm || p.data) : 'Vence em ' + (dbr(p.data) || 'sem data')}</div>
-    ${pago ? `<button class="btn s" data-act="pagStatus" data-v="${esc(p.id)}|pendente">Voltar para pendente</button>` : `<button class="btn g" data-act="pagStatus" data-v="${esc(p.id)}|pago">Marcar como recebido</button>`}<button class="btn s" data-act="fechar">Fechar</button>`);
+    ${pago ? `<button class="btn s" data-act="pagStatus" data-v="${esc(p.id)}|pendente">Voltar para pendente</button>` : `<button class="btn g" data-act="pagStatus" data-v="${esc(p.id)}|pago">Marcar como recebido</button>`}${pago ? '' : botaoCobrar(p)}<button class="btn s" data-act="fechar">Fechar</button>`);
   }
   const abertos = trabalhos().filter(t => !t.concluido || t.caminho === caminhoFixo);
   abrir(`<h2 class="t">Novo pagamento a receber</h2><label for="f_trab">Trabalho</label><select id="f_trab">${abertos.map(t => `<option value="${esc(t.caminho)}" ${t.caminho === caminhoFixo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>
@@ -819,11 +821,185 @@ const A = {
   limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} try { await Promise.all(['index.html', 'sw.js', 'manifest.webmanifest'].map(f => fetch(f + '?v=' + Date.now(), { cache: 'reload' }))); } catch (e) {} location.reload(); },   // PF-MOBILE-MENU-V2
   sair: async () => { if (!confirm('Apagar a configuração e os dados deste celular? Pedidos ainda não enviados serão perdidos.')) return; for (const k of ['cfg', 'pin', 'snap', 'outbox']) await DB.del(k); location.reload(); }
 };
+/* PF-MOBILE-V8: cobranca por WhatsApp, busca geral, dia do trabalho, agenda do iPhone (.ics), meta do mes e resumo da semana.
+   Tudo roda so no celular, em cima da copia que o PC ja envia; nenhum pedido novo para o PC. */
+const somaDias = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const pago8 = p => p.status === 'pago' || p.status === 'recebido';
+const entregue8 = s => ['entregue', 'final'].concat(typeof OK_ST !== 'undefined' ? OK_ST : []).includes(String(s || '').toLowerCase());
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const diaSem = iso => DSEM[new Date(String(iso).slice(0, 10) + 'T12:00:00').getDay()] || '';
+const saudacao8 = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const assin8 = () => { const th = sec('tema') || {}; return [th.nomePessoa, th.nomeEstudio].filter(Boolean).join(' | '); };
+function clienteDe(t) { if (!t) return null; return clientes().find(c => c.id && c.id === t.clienteId) || clientes().find(c => t.clienteNome && norm(c.nome) === norm(t.clienteNome)) || null; }
+function localDe(t) { if (!t) return null; return locais().find(l => l.id && l.id === t.localId) || locais().find(l => t.localNome && norm(l.nome) === norm(t.localNome)) || null; }
+function lerLocal8(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function gravarLocal8(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } }
+
+/* ---- 1. cobranca por WhatsApp (modelos financeiros da Central; sem modelo salvo, o texto padrao do PC) ---- */
+const FIN_PADRAO = {
+  fin_parcela_vencida: '{{saudacao}}, {{primeiro_nome}}! Identifiquei que a parcela de {{parcela_vencida}} consta em aberto.\nSe já foi paga, me envie o comprovante para eu atualizar aqui. 😊\n\n{{assinatura}}',
+  fin_lembrete_parcela: '{{saudacao}}, {{primeiro_nome}}! Só um lembrete: {{proxima_parcela}}.\nSe já pagou, pode desconsiderar. Obrigado!\n\n{{assinatura}}'
+};
+function msgModelo8(id, vars, fixa) {
+  try {
+    const m = (central().modelos || []).find(k => k && k.id === id && k.ativo !== false), texto = m ? String(m.texto || '') : FIN_PADRAO[id];
+    if (!texto) return fixa;
+    const out = texto.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (x, k) => { const v = vars[k.toLowerCase()]; return v == null ? x : v; });
+    if (/\{\{/.test(out)) return fixa;
+    return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() || fixa;
+  } catch (e) { return fixa; }
+}
+function msgCobranca(p) {
+  const t = trabPorCaminho(p.caminhoTrabalho), c = clienteDe(t), prim = String((c && c.nome) || (t && t.clienteNome) || '').trim().split(/\s+/)[0] || '';
+  const atras = !!(p.data && p.data < hojeIso()), venc = p.data ? ' (vencimento em ' + dbr(p.data) + ')' : '', parc = brl(p.valor) + (p.data ? ' com vencimento em ' + dbr(p.data) : '');
+  const fixa = saudacao8() + (prim ? ', ' + prim : '') + '! ' + (atras ? 'A parcela de ' + brl(p.valor) + venc + ' consta em aberto. Se já foi paga, me envie o comprovante para eu atualizar aqui. 😊' : 'Só um lembrete: ' + parc + '. Se já pagou, pode desconsiderar. Obrigado!');
+  return msgModelo8(atras ? 'fin_parcela_vencida' : 'fin_lembrete_parcela', { saudacao: saudacao8(), primeiro_nome: prim, parcela_vencida: brl(p.valor) + venc, proxima_parcela: parc, assinatura: assin8() }, fixa);
+}
+function linkCobranca(p) { const c = clienteDe(trabPorCaminho(p.caminhoTrabalho)); return c ? linkWa(c.whatsapp, msgCobranca(p)) : ''; }
+function botaoCobrar(p) { const l = linkCobranca(p); return l ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="${esc(l)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>` : '<div class="mut" style="margin:8px 0">Sem WhatsApp cadastrado para o cliente deste trabalho.</div>'; }
+function cobrancas8() {
+  const h = hojeIso(), lim = somaDias(h, 7), ab = (fin().pagamentos || []).filter(p => !pago8(p) && p.data), ord = (a, b) => String(a.data).localeCompare(String(b.data));
+  return { atras: ab.filter(p => p.data < h).sort(ord), prox: ab.filter(p => p.data >= h && p.data <= lim).sort(ord) };
+}
+function cardCobrancas() {
+  const c = cobrancas8(); if (!c.atras.length && !c.prox.length) return '';
+  const partes = [c.atras.length ? c.atras.length + ' atrasada(s) · ' + brl(c.atras.reduce((s, p) => s + num(p.valor), 0)) : '', c.prox.length ? c.prox.length + ' vence(m) em 7 dias' : ''].filter(Boolean).join(' · ');
+  return `<div class="card t" data-act="cobrancas"><div class="row"><div class="sp"><h3>Cobranças</h3><div class="mut">${esc(partes)}</div></div><span class="mut">→</span></div></div>`;
+}
+function sheetCobrancas() {
+  const c = cobrancas8();
+  const linha = p => { const t = trabPorCaminho(p.caminhoTrabalho), l = linkCobranca(p);
+    return `<div class="card"><div class="row"><div class="sp t" data-act="pag" data-v="${esc(p.id)}" style="cursor:pointer"><h3>${esc((t && t.clienteNome) || (t && t.nome) || 'Sem trabalho')}</h3><div class="mut">${esc(p.descricao)} · ${brl(p.valor)} · ${dbr(p.data)}</div></div>${l ? `<a class="tag az" href="${esc(l)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : '<span class="tag">sem WhatsApp</span>'}</div></div>`; };
+  abrir(`<h2 class="t">Cobranças</h2><div class="mut">O WhatsApp abre com a mensagem pronta (modelos financeiros da Central); você revisa antes de enviar. Toque no nome para ver o pagamento.</div>
+  ${c.atras.length ? `<h2>Atrasadas</h2>${c.atras.map(linha).join('')}` : ''}${c.prox.length ? `<h2>Vencem em 7 dias</h2>${c.prox.map(linha).join('')}` : ''}<button class="btn s" data-act="fechar">Fechar</button>`);
+}
+
+/* ---- 2. busca geral ---- */
+function resultadosBusca(q) {
+  q = norm(q); if (q.length < 2) return '<div class="mut">Digite pelo menos 2 letras.</div>';
+  const grupos = [
+    ['Trabalhos', trabalhos().filter(t => norm(t.nome + ' ' + t.clienteNome + ' ' + t.tipo + ' ' + t.localNome).includes(q)), t => ['trab', t.caminho, t.nome, [t.tipo, t.clienteNome, dbr(t.dataEventoIso)].filter(Boolean).join(' · ')]],
+    ['Clientes', clientes().filter(c => norm(c.nome + ' ' + c.whatsapp + ' ' + c.email).includes(q)), c => ['cli', c.id, c.nome, c.whatsapp || c.email || '']],
+    ['Orçamentos', orcamentos().filter(o => norm((o.clienteNome || '') + ' ' + (o.tipoEvento || '')).includes(q)), o => ['orc', o.id, o.clienteNome || 'Sem cliente', [o.tipoEvento, o.status, brl(o.total)].filter(Boolean).join(' · ')]],
+    ['Contratos', contratos().filter(c => norm((c.clienteNome || '') + ' ' + (c.tipoEvento || '') + ' ' + c.numero).includes(q)), c => ['ctr', c.id, 'Contrato nº ' + String(c.numero || '').padStart(4, '0') + ' — ' + (c.clienteNome || ''), [c.tipoEvento, c.status, brl(c.valorTotal)].filter(Boolean).join(' · ')]],
+    ['Locais', locais().filter(l => norm(l.nome + ' ' + l.cidade + ' ' + l.bairro).includes(q)), l => ['loc', l.id, l.nome, [l.bairro, l.cidade].filter(Boolean).join(' · ')]],
+    ['Tarefas', tarefas().filter(k => norm(k.titulo + ' ' + k.notas).includes(q)), k => ['tar', k.id, k.titulo, k.prioridade || '']]
+  ];
+  const out = grupos.map(([nome, arr, fn]) => arr.length ? `<h2>${nome}</h2>${arr.slice(0, 8).map(x => { const [a, id, tit, sub] = fn(x); return `<div class="card t" data-act="${a}" data-v="${esc(id)}"><h3>${esc(tit)}</h3>${sub ? `<div class="mut">${esc(sub)}</div>` : ''}</div>`; }).join('')}${arr.length > 8 ? `<div class="mut">… e mais ${arr.length - 8}. Refine a busca.</div>` : ''}` : '').join('');
+  return out || '<div class="vazio">Nada encontrado.</div>';
+}
+function sheetBusca() {
+  abrir(`<h2 class="t">Buscar</h2><input id="bgeral" placeholder="Cliente, trabalho, orçamento, contrato, local…" autocomplete="off" style="margin-bottom:6px"><div id="rbusca">${resultadosBusca('')}</div><button class="btn s" data-act="fechar">Fechar</button>`);
+  setTimeout(() => { const i = document.getElementById('bgeral'); if (i) i.focus(); }, 60);
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'bgeral') { const r = document.getElementById('rbusca'); if (r) r.innerHTML = resultadosBusca(e.target.value); } });
+
+/* ---- 3. dia do trabalho ---- */
+function cardDia() {
+  const h = hojeIso(), am = somaDias(h, 1), l = trabalhos().filter(t => !t.concluido && t.dataEventoDefinida && [h, am].includes(String(t.dataEventoIso).slice(0, 10)));
+  if (!l.length) return '';
+  return '<h2>Hoje e amanhã</h2>' + l.map(t => `<div class="card t" data-act="dia" data-v="${esc(t.caminho)}"><div class="row"><div class="sp"><h3>${esc(t.nome)}</h3><div class="mut">${String(t.dataEventoIso).slice(0, 10) === h ? 'Hoje' : 'Amanhã'} · ${esc(t.tipo)}${t.localNome ? ' · ' + esc(t.localNome) : ''}</div></div><span class="mut">→</span></div></div>`).join('');
+}
+function botoesDia(caminho) {
+  const t = trabPorCaminho(caminho); if (!t) return '';
+  return `<button class="btn s" data-act="dia" data-v="${esc(caminho)}">Modo dia do trabalho</button>${t.dataEventoDefinida ? `<button class="btn s" data-act="ics" data-v="${esc(caminho)}">Adicionar à agenda do iPhone</button>` : ''}`;
+}
+function chkLer(caminho) { try { return (JSON.parse(lerLocal8('pfm_chk') || '{}') || {})[caminho] || {}; } catch (e) { return {}; } }
+function sheetDia(caminho) {
+  const t = trabPorCaminho(caminho); if (!t) return;
+  S.dia = caminho;
+  const c = clienteDe(t), l = localDe(t), o = orgDe(caminho) || {}, chk = chkLer(caminho);
+  const end = l ? [l.endereco, l.bairro, l.cidade, l.estado].filter(Boolean).join(', ') : '', mapa = end ? 'https://maps.apple.com/?q=' + encodeURIComponent(end) : (t.localNome ? 'https://maps.apple.com/?q=' + encodeURIComponent(t.localNome) : '');
+  const fone = x => String(x || '').replace(/\D/g, ''), wa = c ? linkWa(c.whatsapp, '') : '', cf = c ? fone(c.whatsapp) : '', lf = l ? fone(l.contatoTelefone) : '';
+  const bt = (href, txt) => `<a class="tag az" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">${txt}</a>`;
+  const li = (txt, sub, tag) => `<div class="row" style="padding:6px 0"><div class="sp">${esc(txt)}${sub ? `<div class="mut">${esc(sub)}</div>` : ''}</div>${tag || ''}</div>`;
+  const lista = (tit, arr, fn) => (arr || []).length ? `<h2>${tit}</h2><div class="card">${arr.map(fn).join('')}</div>` : '';
+  const fe = f => f ? '<span class="tag ok">feito</span>' : '<span class="tag am">pendente</span>';
+  const pend = (o.entregaveis || []).filter(e => !entregue8(e.status));
+  const eq = o.equipamentos || [];
+  abrir(`<h2 class="t">${esc(t.nome)}</h2><div class="mut">${t.dataEventoDefinida ? diaSem(t.dataEventoIso) + ', ' + dbr(t.dataEventoIso) + ' · ' : ''}${esc(t.tipo)}</div>
+  <div class="card" style="margin-top:12px"><div class="row"><div class="sp"><b>${esc((c && c.nome) || t.clienteNome || 'Sem cliente')}</b><div class="mut">${esc((c && c.whatsapp) || '')}</div></div>${wa ? bt(wa, 'WhatsApp') : ''}${cf ? bt('tel:+' + (cf.length <= 11 ? '55' : '') + cf, 'Ligar') : ''}</div></div>
+  <div class="card"><div class="row"><div class="sp"><b>${esc((l && l.nome) || t.localNome || 'Local não definido')}</b><div class="mut">${esc(end)}</div>${l && l.contatoNome ? `<div class="mut">Contato: ${esc(l.contatoNome)}</div>` : ''}</div>${mapa ? bt(mapa, 'Mapa') : ''}${lf ? bt('tel:+' + (lf.length <= 11 ? '55' : '') + lf, 'Ligar') : ''}</div></div>
+  ${lista('Cronograma do dia', o.cronograma, x => li((x.horario ? x.horario + ' · ' : '') + x.titulo, '', x.confirmado ? '<span class="tag ok">ok</span>' : ''))}
+  ${lista('Equipe', o.equipe, m => li(m.nome, [m.funcao, m.horario].filter(Boolean).join(' · '), m.confirmado === true ? '<span class="tag ok">confirmado</span>' : m.confirmado === false ? '<span class="tag am">a confirmar</span>' : ''))}
+  ${lista('Shotlist', o.shotlist, s => li(s.nome, '', fe(s.feito)))}
+  ${eq.length ? `<h2>Conferir antes de sair</h2><div class="card">${eq.map((q, i) => li(q.nome, '', `<button class="tag ${chk[q.nome] ? 'ok' : 'am'}" data-act="chk" data-v="${i}" style="border:0;cursor:pointer;font-size:12px;padding:7px 12px">${chk[q.nome] ? 'conferido' : 'conferir'}</button>`)).join('')}</div><div class="mut">A conferência fica só neste iPhone.</div>` : ''}
+  ${(t.pendencias || []).length ? `<div class="card"><b>Pendências</b>${t.pendencias.slice(0, 8).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}</div>` : ''}
+  ${pend.length ? `<div class="card"><b>Entregáveis em aberto</b>${pend.slice(0, 8).map(e => `<div class="mut">• ${esc(e.nome)}${e.prazo ? ' — prazo ' + esc0(e.prazo) : ''}</div>`).join('')}</div>` : ''}
+  ${t.dataEventoDefinida ? `<button class="btn s" data-act="ics" data-v="${esc(caminho)}">Adicionar à agenda do iPhone</button>` : ''}${botaoOrg(caminho)}<button class="btn s" data-act="trab" data-v="${esc(caminho)}">Ver trabalho</button><button class="btn s" data-act="fechar">Fechar</button>`);
+}
+
+/* ---- 4. agenda do iPhone (.ics) ---- */
+const icsEsc = s => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsEvento(t) {
+  const d0 = String(t.dataEventoIso).slice(0, 10), c = clienteDe(t), l = localDe(t), stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const uid = Array.from(String(t.caminho)).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
+  const loc = l ? [l.nome, l.endereco, l.bairro, l.cidade].filter(Boolean).join(', ') : (t.localNome || '');
+  const desc = [t.tipo, (c && c.nome) || t.clienteNome ? 'Cliente: ' + ((c && c.nome) || t.clienteNome) : '', c && c.whatsapp ? 'WhatsApp: ' + c.whatsapp : ''].filter(Boolean).join('\n');
+  return ['BEGIN:VEVENT', 'UID:pf-' + uid + '@photoflow', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d0.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + somaDias(d0, 1).replace(/-/g, ''), 'SUMMARY:' + icsEsc(t.nome), loc ? 'LOCATION:' + icsEsc(loc) : '', desc ? 'DESCRIPTION:' + icsEsc(desc) : '', 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('Amanhã: ' + t.nome), 'END:VALARM', 'END:VEVENT'].filter(Boolean);
+}
+function baixarIcs(nome, eventos) {
+  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PhotoFlow//Celular//PT', 'CALSCALE:GREGORIAN'].concat(...eventos, ['END:VCALENDAR']);
+  const url = URL.createObjectURL(new Blob([linhas.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = nome.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 5000);
+  toast('Arquivo de agenda gerado.');
+}
+const futuros8 = () => trabalhos().filter(t => !t.concluido && t.dataEventoDefinida && String(t.dataEventoIso).slice(0, 10) >= hojeIso());
+function botaoIcsTodos() { const n = futuros8().length; return n ? `<button class="btn s" data-act="icsTodos" style="margin:0 0 10px">Exportar ${n} evento(s) futuro(s) para a agenda do iPhone</button>` : ''; }
+
+/* ---- 5. meta do mes (so neste iPhone) ---- */
+const metaLer = () => Number(lerLocal8('pfm_meta')) || 0;
+function cardMeta() {
+  const r = (fin().resumo || {}).current || {}, m = metaLer(), rec = num(r.recebido);
+  if (!m) return `<div class="card t" data-act="meta"><div class="row"><div class="sp"><h3>Meta do mês</h3><div class="mut">Toque para definir quanto quer receber neste mês.</div></div><span class="mut">→</span></div></div>`;
+  const pct = Math.min(100, Math.round(rec / m * 100)), falta = Math.max(0, m - rec);
+  return `<div class="card t" data-act="meta"><div class="row"><div class="sp"><h3>Meta do mês</h3><div class="mut">${brl(rec)} de ${brl(m)}</div></div><b>${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div><div class="mut" style="margin-top:6px">${falta > 0 ? 'Faltam ' + brl(falta) + (num(r.aReceber) > 0 ? ' · há ' + brl(r.aReceber) + ' a receber' : '') : 'Meta batida! 🎉'}</div></div>`;
+}
+function sheetMeta() {
+  const m = metaLer();
+  abrir(`<h2 class="t">Meta do mês</h2><div class="mut">Quanto você quer receber por mês. Compara com o "Recebido (mês)" do PhotoFlow. A meta fica só neste iPhone.</div>${campo('Meta (R$)', 'f_meta', m ? String(m).replace('.', ',') : '', 'text', 'inputmode="decimal"')}
+  <button class="btn" data-act="salvarMeta">Salvar</button>${m ? '<button class="btn s" data-act="limparMeta">Remover a meta</button>' : ''}<button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`);
+}
+
+/* ---- 6. resumo da semana ---- */
+function dadosSemana() {
+  const h = hojeIso(), fim = somaDias(h, 6), org = sec('organizacao') || {}, atr = [];
+  const ev = trabalhos().filter(t => !t.concluido && t.dataEventoDefinida && String(t.dataEventoIso).slice(0, 10) >= h && String(t.dataEventoIso).slice(0, 10) <= fim).sort((a, b) => String(a.dataEventoIso).localeCompare(String(b.dataEventoIso)));
+  Object.keys(org).forEach(cam => { const t = trabPorCaminho(cam); if (t && t.concluido) return; ((org[cam] || {}).entregaveis || []).forEach(e => { if (e.prazo && String(e.prazo).slice(0, 10) < h && !entregue8(e.status)) atr.push({ cam, t, e }); }); });
+  const ab = (fin().pagamentos || []).filter(p => !pago8(p) && p.data);
+  return { h, fim, ev, atr, atrP: ab.filter(p => p.data < h), sem: ab.filter(p => p.data >= h && p.data <= fim), altas: tarefas().filter(k => k.status === 'aberta' && k.prioridade === 'alta') };
+}
+function cardSemana() {
+  const d = dadosSemana(), soma = a => a.reduce((s, p) => s + num(p.valor), 0);
+  const linhas = [d.ev.length ? '📅 ' + d.ev.length + ' evento(s) nos próximos 7 dias' : '', d.atr.length ? '📦 ' + d.atr.length + ' entrega(s) atrasada(s)' : '', d.sem.length ? '💰 ' + brl(soma(d.sem)) + ' vence(m) esta semana' : '', d.atrP.length ? '⚠️ ' + brl(soma(d.atrP)) + ' em atraso' : '', d.altas.length ? '🔥 ' + d.altas.length + ' tarefa(s) de prioridade alta' : ''].filter(Boolean);
+  if (!linhas.length) return '';
+  return `<div class="card t" data-act="semana"><div class="row"><div class="sp"><h3>Resumo da semana</h3>${linhas.map(x => `<div class="mut">${esc(x)}</div>`).join('')}</div><span class="mut">→</span></div></div>`;
+}
+function sheetSemana() {
+  const d = dadosSemana();
+  const sec8 = (tit, arr, fn) => arr.length ? `<h2>${tit}</h2>${arr.map(fn).join('')}` : '';
+  abrir(`<h2 class="t">Resumo da semana</h2><div class="mut">${dbr(d.h)} a ${dbr(d.fim)}</div>
+  ${sec8('Eventos', d.ev, t => `<div class="card t" data-act="dia" data-v="${esc(t.caminho)}"><div class="row"><div class="sp"><h3>${esc(t.nome)}</h3><div class="mut">${diaSem(t.dataEventoIso)}, ${dbr(t.dataEventoIso)} · ${esc(t.tipo)}${t.localNome ? ' · ' + esc(t.localNome) : ''}</div></div><span class="mut">→</span></div></div>`)}
+  ${sec8('Entregas atrasadas', d.atr, x => `<div class="card${x.t ? ' t' : ''}"${x.t ? ` data-act="trab" data-v="${esc(x.cam)}"` : ''}><h3>${esc(x.e.nome)}</h3><div class="mut">${esc(x.t ? x.t.nome : '')} · prazo ${esc0(x.e.prazo)}</div></div>`)}
+  ${sec8('Pagamentos em atraso', d.atrP, p => `<div class="card t" data-act="pag" data-v="${esc(p.id)}"><div class="row"><div class="sp"><h3>${esc(p.descricao)}</h3><div class="mut">${esc((trabPorCaminho(p.caminhoTrabalho) || {}).nome || '')} · venceu ${dbr(p.data)}</div></div><b>${brl(p.valor)}</b></div></div>`)}
+  ${sec8('Vencem esta semana', d.sem, p => `<div class="card t" data-act="pag" data-v="${esc(p.id)}"><div class="row"><div class="sp"><h3>${esc(p.descricao)}</h3><div class="mut">${esc((trabPorCaminho(p.caminhoTrabalho) || {}).nome || '')} · ${diaSem(p.data)}, ${dbr(p.data)}</div></div><b>${brl(p.valor)}</b></div></div>`)}
+  ${sec8('Tarefas de prioridade alta', d.altas, k => `<div class="card t" data-act="tar" data-v="${esc(k.id)}"><h3>${esc(k.titulo)}</h3>${k.notas ? `<div class="mut">${esc(String(k.notas).slice(0, 100))}</div>` : ''}</div>`)}
+  ${!d.ev.length && !d.atr.length && !d.atrP.length && !d.sem.length && !d.altas.length ? '<div class="vazio">Semana tranquila: nada pendente.</div>' : ''}<button class="btn s" data-act="fechar">Fechar</button>`);
+}
+
+Object.assign(A, {
+  cobrancas: () => sheetCobrancas(), busca: () => sheetBusca(), dia: v => sheetDia(v), semana: () => sheetSemana(), meta: () => sheetMeta(),
+  ics: v => { const t = trabPorCaminho(v); if (t && t.dataEventoDefinida) baixarIcs(t.nome, [icsEvento(t)]); },
+  icsTodos: () => { const l = futuros8(); if (l.length) baixarIcs('PhotoFlow_agenda', l.map(icsEvento)); },
+  chk: v => { const cam = S.dia, t = trabPorCaminho(cam), eq = ((orgDe(cam) || {}).equipamentos || [])[Number(v)]; if (!t || !eq) return; let tudo = {}; try { tudo = JSON.parse(lerLocal8('pfm_chk') || '{}') || {}; } catch (e) { } const cur = tudo[cam] || {}; if (cur[eq.nome]) delete cur[eq.nome]; else cur[eq.nome] = 1; tudo[cam] = cur; gravarLocal8('pfm_chk', JSON.stringify(tudo)); const y = $('#sh').scrollTop; sheetDia(cam); $('#sh').scrollTop = y; },
+  salvarMeta: () => { const v = numBR(val('f_meta')); if (!(v > 0)) return void ($('#ferr').textContent = 'Informe um valor maior que zero.'); gravarLocal8('pfm_meta', String(v)); fechar(); render(); },
+  limparMeta: () => { gravarLocal8('pfm_meta', null); fechar(); render(); }
+});
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'fase7 (11/12/2026)';   // PF-MOBILE-V7
+const APP_VERSAO = 'fase8 (12/12/2026)';   // PF-MOBILE-V8
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;
