@@ -1,5 +1,5 @@
 // PhotoFlow celular - cache só do "casco" do app (HTML, ícones). Os dados NUNCA passam por aqui.
-const V = 'pf-mobile-v8';   // PF-MOBILE-V5   // PF-MOBILE-MENU-V2: sem cache HTTP do GitHub Pages
+const V = 'pf-mobile-v9';   // PF-MOBILE-V5   // PF-MOBILE-MENU-V2: sem cache HTTP do GitHub Pages
 //    // PF-MOBILE-MENU-V1:   // PF-MOBILE-V2   // PF-MOBILE-V6 (cache v8)
 const CASCO = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CASCO.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });

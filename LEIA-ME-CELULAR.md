@@ -62,3 +62,10 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 5. **Organização:** em Trabalhos > Organização, toque nas etiquetas para marcar passos manuais, itens da shotlist, entregáveis (pendente/entregue) e tarefas (pendente/concluída). Cada toque vira um pedido que o PC aplica em até ~45 segundos (aparece em 📨). Passos que o PhotoFlow detecta sozinho (contrato, sinal, backup, edição…) só mudam no computador. Se o computador estiver com a Organização aberta e o celular marcar algo, o PC avisa e recarrega em vez de gravar por cima.
 6. **Resumos:** em Cadastros, abra um cliente ou um local e toque em **Resumo do cliente** / **Resumo do local** (trabalhos, orçamentos, contratos, contratado, recebido e a receber). Atualiza a cada 30 minutos.
 7. **Oportunidades:** o WhatsApp usa os modelos "Retorno de cliente antigo", "Pós-venda" e o novo "Parabenizar o cliente no aniversário" da Central (o seu texto editado no PC, se houver) com o seu nome e o do estúdio na assinatura.
+
+
+## Fase 7 — Visual igual ao do PC <!-- PF-MOBILE-V7 -->
+1. Depois de aplicar o script no PC e publicar o PhotoFlow, envie a pasta `mobile` de novo para o GitHub Pages (`index.html` e `sw.js`). Não precisa mexer no Apps Script.
+2. No iPhone, abra o app e toque em Configurações (⚙) > **Recarregar o app**. Em ⚙ deve aparecer `Versão do app: fase7 (11/12/2026)`.
+3. O app passa a usar a fonte, o fundo, o vidro e o estilo de cartões do tema do PC (Configurações > Tema, no PhotoFlow). Ao trocar o tema no PC, o celular acompanha na próxima atualização (cerca de 1 minuto com o PhotoFlow aberto; ou toque em ↻).
+4. A imagem de fundo enviada no PC não vai para o celular: ele usa o degradê/brilho do mesmo tema. Para voltar ao visual simples do celular, ⚙ > **Usar o tema padrão do celular**.
