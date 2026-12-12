@@ -329,6 +329,7 @@ function mostrarLock(msg) {
   const l = $('#lock'); l.style.display = 'flex';
   l.innerHTML = `<div style="font-size:46px">📷</div><h2 style="text-transform:none;font-size:20px;color:var(--tx)">PhotoFlow</h2><input id="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><button class="btn" style="max-width:240px" data-act="entrar">Entrar</button><div class="err" id="lerr">${esc(msg || '')}</div>`;
   setTimeout(() => { const i = $('#pinin'); if (i) i.focus(); }, 50);
+  fidLockUi();   // PF-MOBILE-V9: botao "Entrar com Face ID"
   { const i = $('#pinin'); if (i) i.addEventListener('input', () => { if (i.value.length >= 4) A.entrar('auto'); }); }   // PF-MOBILE-PIN-AUTO: entra sozinho quando o PIN bate
 }
 
@@ -770,7 +771,7 @@ function sheetPedidos() {
 function sheetConfig() {
   const pc = pcStatus();
   abrir(`<h2 class="t">Configurações</h2><div class="card" style="margin-top:12px"><div>${esc(pc.txt)}</div><div class="mut">Última cópia no PC: ${S.snap && S.snap.secoes && S.snap.secoes.trabalhos ? esc(S.snap.secoes.trabalhos.geradoEm) : '—'}</div><div class="mut">O app atualiza quando você abre (o iPhone não deixa sincronizar em segundo plano).</div></div><div class="card"><div>Versão do app: <b>${esc(APP_VERSAO)}</b></div><div class="mut" style="margin-top:4px">${esc(diagTexto())}</div></div>
-  ${botaoTema()}<button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
+  ${botoes9()}${botaoTema()}<button class="btn s" data-act="trocarPin">Trocar PIN</button><button class="btn s" data-act="limparCache">Recarregar o app</button><button class="btn d" data-act="sair">Sair e apagar dados deste celular</button><button class="btn s" data-act="fechar">Fechar</button>`);
 }
 
 /* ---------- ações ---------- */
@@ -819,7 +820,7 @@ const A = {
   trocarPin: () => abrir(`<h2 class="t">Trocar PIN</h2><label for="p1">Novo PIN (4 a 8 números)</label><input id="p1" type="password" inputmode="numeric" maxlength="8"><button class="btn" data-act="gravarPin">Salvar</button><button class="btn s" data-act="fechar">Cancelar</button><div class="err" id="ferr"></div>`),
   gravarPin: async () => { const p = val('p1'); if (!/^\d{4,8}$/.test(p)) return void ($('#ferr').textContent = 'De 4 a 8 números.'); const salt = rid(); S.pin = { salt, hash: await hashPin(p, salt) }; await DB.set('pin', S.pin); fechar(); toast('PIN trocado.'); },
   limparCache: async () => { try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) {} try { await Promise.all(['index.html', 'sw.js', 'manifest.webmanifest'].map(f => fetch(f + '?v=' + Date.now(), { cache: 'reload' }))); } catch (e) {} location.reload(); },   // PF-MOBILE-MENU-V2
-  sair: async () => { if (!confirm('Apagar a configuração e os dados deste celular? Pedidos ainda não enviados serão perdidos.')) return; for (const k of ['cfg', 'pin', 'snap', 'outbox']) await DB.del(k); location.reload(); }
+  sair: async () => { if (!confirm('Apagar a configuração e os dados deste celular? Pedidos ainda não enviados serão perdidos.')) return; for (const k of ['cfg', 'pin', 'snap', 'outbox', 'fid']) await DB.del(k); location.reload(); }
 };
 /* PF-MOBILE-V8: cobranca por WhatsApp, busca geral, dia do trabalho, agenda do iPhone (.ics), meta do mes e resumo da semana.
    Tudo roda so no celular, em cima da copia que o PC ja envia; nenhum pedido novo para o PC. */
@@ -995,11 +996,64 @@ Object.assign(A, {
   salvarMeta: () => { const v = numBR(val('f_meta')); if (!(v > 0)) return void ($('#ferr').textContent = 'Informe um valor maior que zero.'); gravarLocal8('pfm_meta', String(v)); fechar(); render(); },
   limparMeta: () => { gravarLocal8('pfm_meta', null); fechar(); render(); }
 });
+/* PF-MOBILE-V9: Face ID (WebAuthn, tudo local no iPhone) e avisos (push). O PIN continua valendo. */
+const b64u = u8 => btoa(String.fromCharCode.apply(null, Array.from(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const u8b64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const standalone9 = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+DB.get('fid').then(f => { S.fidOn = !!f; }).catch(() => { });
+async function fidLockUi() {
+  try {
+    const f = await DB.get('fid'); S.fidOn = !!f;
+    const l = $('#lock'); if (!f || !l || l.style.display === 'none' || !window.PublicKeyCredential) return;
+    if (!l.querySelector('[data-act="fidEntrar"]')) { const b = document.createElement('button'); b.className = 'btn s'; b.style.maxWidth = '240px'; b.setAttribute('data-act', 'fidEntrar'); b.textContent = 'Entrar com Face ID'; l.appendChild(b); }
+    if (!S.fidAuto) { S.fidAuto = true; fidEntrar(true); }
+  } catch (e) { }
+}
+async function fidEntrar(auto) {
+  try {
+    const f = await DB.get('fid'); if (!f) return;
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: u8b64u(f.id) }], userVerification: 'required', timeout: 60000 } });
+    const l = $('#lock'); if (!l || l.style.display === 'none') return;
+    S.tent = 0; l.style.display = 'none'; l.innerHTML = ''; render(); carregar();
+  } catch (e) { if (!auto) alert('O Face ID não confirmou. Use o PIN.'); }
+}
+async function fidAtivar() {
+  if (!window.PublicKeyCredential || !navigator.credentials) return void alert('Este navegador não oferece Face ID para apps da web.');
+  try {
+    const cred = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'PhotoFlow', id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'photoflow', displayName: 'PhotoFlow' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000, attestation: 'none' } });
+    await DB.set('fid', { id: b64u(new Uint8Array(cred.rawId)) }); S.fidOn = true; toast('Face ID ativado. O PIN continua valendo.'); sheetConfig();
+  } catch (e) { alert('Não foi possível ativar o Face ID: ' + (e && e.message ? e.message : e)); }
+}
+function botoes9() {
+  return `<div class="card" style="margin-top:12px"><b>Face ID e avisos</b>
+  <div class="mut">Face ID abre o app com o rosto; o PIN continua valendo. Os avisos vêm do PhotoFlow no PC (resumo da manhã e trabalho de amanhã) e só chegam com o PC ligado. Precisam do app instalado na Tela de Início (iOS 16.4 ou mais novo).</div>
+  ${window.PublicKeyCredential ? `<button class="btn s" data-act="${S.fidOn ? 'fidDesativar' : 'fidAtivar'}">${S.fidOn ? 'Desativar Face ID' : 'Ativar Face ID'}</button>` : ''}
+  <button class="btn s" data-act="pushAtivar">Ativar avisos neste iPhone</button><button class="btn s" data-act="pushTeste">Enviar aviso de teste</button><button class="btn s" data-act="pushDesativar">Desativar avisos</button></div>`;
+}
+async function subPush9() { const reg = await navigator.serviceWorker.ready; return { reg, sub: await reg.pushManager.getSubscription() }; }
+async function pushAtivar() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return void alert('Este navegador não oferece avisos. No iPhone, instale o app na Tela de Início (iOS 16.4 ou mais novo) e abra por lá.');
+    const k = (sec('push') || {}).chave;
+    if (!k) return void alert('O PC ainda não enviou a chave dos avisos. Atualize o PhotoFlow no PC, cole o Code.gs novo no Google, e aguarde cerca de 1 minuto.');
+    if ((await Notification.requestPermission()) !== 'granted') return void alert('Os avisos não foram permitidos. Para permitir: Ajustes do iPhone > Notificações > PhotoFlow.');
+    const { reg, sub: antiga } = await subPush9();
+    const sub = antiga || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8b64u(k) });
+    const j = sub.toJSON();
+    await pedir('push-inscrever', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, 'Ativar avisos neste iPhone');
+  } catch (e) { alert('Não foi possível ativar os avisos: ' + (e && e.message ? e.message : e)); }
+}
+Object.assign(A, {
+  fidAtivar: () => fidAtivar(), fidEntrar: () => fidEntrar(false), fidDesativar: async () => { await DB.del('fid'); S.fidOn = false; toast('Face ID desativado.'); sheetConfig(); },
+  pushAtivar: () => pushAtivar(),
+  pushTeste: async () => { try { const { sub } = await subPush9(); if (!sub) return void alert('Ative os avisos antes de testar.'); await pedir('push-teste', { endpoint: sub.endpoint }, 'Enviar aviso de teste'); } catch (e) { alert('Não foi possível pedir o teste: ' + (e && e.message ? e.message : e)); } },
+  pushDesativar: async () => { try { const { sub } = await subPush9(); if (!sub) return void alert('Os avisos já estão desativados neste iPhone.'); const ep = sub.endpoint; await sub.unsubscribe(); await pedir('push-remover', { endpoint: ep }, 'Desativar avisos neste iPhone'); } catch (e) { alert('Não foi possível desativar: ' + (e && e.message ? e.message : e)); } }
+});
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'fase8 (12/12/2026)';   // PF-MOBILE-V8
+const APP_VERSAO = 'fase9 (12/12/2026)';   // PF-MOBILE-V9
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;

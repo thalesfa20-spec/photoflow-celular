@@ -76,3 +76,12 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 2. No iPhone: ⚙ > **Recarregar o app** (versão `fase8 (12/12/2026)`).
 3. Novidades: **Dinheiro** (meta do mês e cartão Cobranças, com WhatsApp pronto); **lupa** no topo (busca em tudo); **Início** (Hoje e amanhã, Resumo da semana); no **trabalho**: Modo dia do trabalho e Adicionar à agenda do iPhone; na **Agenda**: exportar eventos futuros.
 4. A meta do mês e a conferência de equipamentos ficam só neste iPhone.
+
+
+## Fase 9 — Avisos (push) e Face ID <!-- PF-MOBILE-V9 -->
+1. No PC: feche o PhotoFlow, rode o script, rode o `dotnet publish` (com internet) e abra o PhotoFlow.
+2. Cole o `nuvem\Code.gs` novo no Apps Script e publique uma nova versão da implantação.
+3. Envie a pasta `mobile` de novo ao GitHub Pages.
+4. No iPhone, abra o app pela Tela de Início, ⚙ > Recarregar o app (`fase9 (12/12/2026)`).
+5. ⚙ > **Ativar avisos neste iPhone** (permita as notificações) e depois **Enviar aviso de teste**. Os avisos só chegam com o PhotoFlow ligado no PC.
+6. ⚙ > **Ativar Face ID**. Na próxima vez que abrir o app aparece "Entrar com Face ID"; o PIN continua valendo.
