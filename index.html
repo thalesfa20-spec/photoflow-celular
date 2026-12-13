@@ -857,7 +857,7 @@ function msgCobranca(p) {
   return msgModelo8(atras ? 'fin_parcela_vencida' : 'fin_lembrete_parcela', { saudacao: saudacao8(), primeiro_nome: prim, parcela_vencida: brl(p.valor) + venc, proxima_parcela: parc, assinatura: assin8() }, fixa);
 }
 function linkCobranca(p) { const c = clienteDe(trabPorCaminho(p.caminhoTrabalho)); return c ? linkWa(c.whatsapp, msgCobranca(p)) : ''; }
-function botaoCobrar(p) { const l = linkCobranca(p); return l ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="${esc(l)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>` : '<div class="mut" style="margin:8px 0">Sem WhatsApp cadastrado para o cliente deste trabalho.</div>'; }
+function botaoCobrar(p) { const l = linkCobranca(p); return l ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>` : '<div class="mut" style="margin:8px 0">Sem WhatsApp cadastrado para o cliente deste trabalho.</div>'; }
 function cobrancas8() {
   const h = hojeIso(), lim = somaDias(h, 7), ab = (fin().pagamentos || []).filter(p => !pago8(p) && p.data), ord = (a, b) => String(a.data).localeCompare(String(b.data));
   return { atras: ab.filter(p => p.data < h).sort(ord), prox: ab.filter(p => p.data >= h && p.data <= lim).sort(ord) };
@@ -870,7 +870,7 @@ function cardCobrancas() {
 function sheetCobrancas() {
   const c = cobrancas8();
   const linha = p => { const t = trabPorCaminho(p.caminhoTrabalho), l = linkCobranca(p);
-    return `<div class="card"><div class="row"><div class="sp t" data-act="pag" data-v="${esc(p.id)}" style="cursor:pointer"><h3>${esc((t && t.clienteNome) || (t && t.nome) || 'Sem trabalho')}</h3><div class="mut">${esc(p.descricao)} · ${brl(p.valor)} · ${dbr(p.data)}</div></div>${l ? `<a class="tag az" href="${esc(l)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : '<span class="tag">sem WhatsApp</span>'}</div></div>`; };
+    return `<div class="card"><div class="row"><div class="sp t" data-act="pag" data-v="${esc(p.id)}" style="cursor:pointer"><h3>${esc((t && t.clienteNome) || (t && t.nome) || 'Sem trabalho')}</h3><div class="mut">${esc(p.descricao)} · ${brl(p.valor)} · ${dbr(p.data)}</div></div>${l ? `<a class="tag az" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : '<span class="tag">sem WhatsApp</span>'}</div></div>`; };
   abrir(`<h2 class="t">Cobranças</h2><div class="mut">O WhatsApp abre com a mensagem pronta (modelos financeiros da Central); você revisa antes de enviar. Toque no nome para ver o pagamento.</div>
   ${c.atras.length ? `<h2>Atrasadas</h2>${c.atras.map(linha).join('')}` : ''}${c.prox.length ? `<h2>Vencem em 7 dias</h2>${c.prox.map(linha).join('')}` : ''}<button class="btn s" data-act="fechar">Fechar</button>`);
 }
@@ -949,7 +949,11 @@ const futuros8 = () => trabalhos().filter(t => !t.concluido && t.dataEventoDefin
 function botaoIcsTodos() { const n = futuros8().length; return n ? `<button class="btn s" data-act="icsTodos" style="margin:0 0 10px">Exportar ${n} evento(s) futuro(s) para a agenda do iPhone</button>` : ''; }
 
 /* ---- 5. meta do mes (so neste iPhone) ---- */
-const metaLer = () => Number(lerLocal8('pfm_meta')) || 0;
+const metaLer = () => {   // PF-MOBILE-V10: a meta vem do PC; sem ela (PC antigo ou ainda vazia) vale a guardada neste iPhone
+  const loc = Number(lerLocal8('pfm_meta')) || 0, m = sec('meta'), pend = (S.outbox || []).some(x => x.tipo === 'meta-salvar');
+  if (m && !pend) { const v = Number(m.valor) || 0; if (v > 0) { if (v !== loc) gravarLocal8('pfm_meta', String(v)); return v; } }
+  return loc;
+};
 function cardMeta() {
   const r = (fin().resumo || {}).current || {}, m = metaLer(), rec = num(r.recebido);
   if (!m) return `<div class="card t" data-act="meta"><div class="row"><div class="sp"><h3>Meta do mês</h3><div class="mut">Toque para definir quanto quer receber neste mês.</div></div><span class="mut">→</span></div></div>`;
@@ -993,8 +997,8 @@ Object.assign(A, {
   ics: v => { const t = trabPorCaminho(v); if (t && t.dataEventoDefinida) baixarIcs(t.nome, [icsEvento(t)]); },
   icsTodos: () => { const l = futuros8(); if (l.length) baixarIcs('PhotoFlow_agenda', l.map(icsEvento)); },
   chk: v => { const cam = S.dia, t = trabPorCaminho(cam), eq = ((orgDe(cam) || {}).equipamentos || [])[Number(v)]; if (!t || !eq) return; let tudo = {}; try { tudo = JSON.parse(lerLocal8('pfm_chk') || '{}') || {}; } catch (e) { } const cur = tudo[cam] || {}; if (cur[eq.nome]) delete cur[eq.nome]; else cur[eq.nome] = 1; tudo[cam] = cur; gravarLocal8('pfm_chk', JSON.stringify(tudo)); const y = $('#sh').scrollTop; sheetDia(cam); $('#sh').scrollTop = y; },
-  salvarMeta: () => { const v = numBR(val('f_meta')); if (!(v > 0)) return void ($('#ferr').textContent = 'Informe um valor maior que zero.'); gravarLocal8('pfm_meta', String(v)); fechar(); render(); },
-  limparMeta: () => { gravarLocal8('pfm_meta', null); fechar(); render(); }
+  salvarMeta: () => { const v = numBR(val('f_meta')); if (!(v > 0)) return void ($('#ferr').textContent = 'Informe um valor maior que zero.'); gravarLocal8('pfm_meta', String(v)); metaEnviar(v); fechar(); render(); },
+  limparMeta: () => { gravarLocal8('pfm_meta', null); metaEnviar(0); fechar(); render(); }
 });
 /* PF-MOBILE-V9: Face ID (WebAuthn, tudo local no iPhone) e avisos (push). O PIN continua valendo. */
 const b64u = u8 => btoa(String.fromCharCode.apply(null, Array.from(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1049,11 +1053,35 @@ Object.assign(A, {
   pushTeste: async () => { try { const { sub } = await subPush9(); if (!sub) return void alert('Ative os avisos antes de testar.'); await pedir('push-teste', { endpoint: sub.endpoint }, 'Enviar aviso de teste'); } catch (e) { alert('Não foi possível pedir o teste: ' + (e && e.message ? e.message : e)); } },
   pushDesativar: async () => { try { const { sub } = await subPush9(); if (!sub) return void alert('Os avisos já estão desativados neste iPhone.'); const ep = sub.endpoint; await sub.unsubscribe(); await pedir('push-remover', { endpoint: ep }, 'Desativar avisos neste iPhone'); } catch (e) { alert('Não foi possível desativar: ' + (e && e.message ? e.message : e)); } }
 });
+/* PF-MOBILE-V10: meta do mes sincronizada com o PC e cobranca registrada no historico da Central. */
+async function metaEnviar(v) {
+  try {
+    S.outbox.push({ idLocal: rid(), tipo: 'meta-salvar', dados: { valor: Number(v) || 0 }, resumo: Number(v) > 0 ? 'Meta do mês: ' + brl(v) : 'Remover a meta do mês', ref: 'meta', criadoEm: new Date().toISOString() });
+    await salvarOutbox(); carregar();
+  } catch (e) { }
+}
+setInterval(async () => {   // a meta que ja existia so neste iPhone sobe para o PC uma vez
+  try {
+    const m = sec('meta'), loc = Number(lerLocal8('pfm_meta')) || 0;
+    if (m && !(Number(m.valor) > 0) && loc > 0 && !lerLocal8('pfm_meta_mig') && !(S.outbox || []).some(x => x.tipo === 'meta-salvar')) { gravarLocal8('pfm_meta_mig', '1'); await metaEnviar(loc); }
+  } catch (e) { }
+}, 15000);
+async function registrarCobranca(pid) {
+  try {
+    const p = (fin().pagamentos || []).find(x => x.id === pid); if (!p) return;
+    const t = trabPorCaminho(p.caminhoTrabalho), c = clienteDe(t); if (!c || !c.id) return;
+    const atras = !!(p.data && p.data < hojeIso()), mid = atras ? 'fin_parcela_vencida' : 'fin_lembrete_parcela', mod = (central().modelos || []).find(m => m.id === mid) || {}, agora = new Date().toISOString();
+    const dados = { id: 'mob' + rid(), clienteId: c.id, clienteNome: c.nome || '', caminho: p.caminhoTrabalho || '', jobId: (t && t.jobId) || '', trabalhoRotulo: t ? t.nome : '', orcamentoId: '', modeloId: mid, modeloNome: mod.finalidade || mod.nome || (atras ? 'Parcela vencida' : 'Lembrete de parcela'), categoria: mod.categoria || '', telefoneFinal: String(c.whatsapp || '').replace(/\D/g, '').slice(-4), estado: 'whatsapp_aberto', preparadaEm: agora, abertoEm: agora, confirmadoEm: '', proximoRetorno: '', obs: 'Cobrança de ' + brl(p.valor) + ' (' + (p.descricao || '') + ') aberta pelo celular', texto: msgCobranca(p) };
+    S.outbox.push({ idLocal: rid(), tipo: 'central-historico', dados, resumo: 'Cobrança aberta no WhatsApp: ' + (c.nome || ''), ref: c.id, criadoEm: agora });
+    await salvarOutbox(); carregar();
+  } catch (e) { }
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-reg]'); if (a) registrarCobranca(a.getAttribute('data-reg')); });
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'fase9 (12/12/2026)';   // PF-MOBILE-V9
+const APP_VERSAO = 'fase10 (12/12/2026)';   // PF-MOBILE-V10
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;

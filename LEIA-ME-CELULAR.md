@@ -85,3 +85,10 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 4. No iPhone, abra o app pela Tela de Início, ⚙ > Recarregar o app (`fase9 (12/12/2026)`).
 5. ⚙ > **Ativar avisos neste iPhone** (permita as notificações) e depois **Enviar aviso de teste**. Os avisos só chegam com o PhotoFlow ligado no PC.
 6. ⚙ > **Ativar Face ID**. Na próxima vez que abrir o app aparece "Entrar com Face ID"; o PIN continua valendo.
+
+
+## Fase 10 — Seleção concluída, meta no PC e cobrança na Central <!-- PF-MOBILE-V10 -->
+1. No PC: feche o PhotoFlow, rode o script, rode o `dotnet publish`, abra o PhotoFlow. Cole o `nuvem\Code.gs` no Apps Script e publique nova versão. Envie `mobile` ao GitHub Pages. No iPhone: ⚙ > Recarregar o app (`fase10 (12/12/2026)`).
+2. **Aviso "Seleção concluída":** chega por push (precisa dos avisos ativados e do PC ligado) quando o cliente conclui a seleção na Aprovação.
+3. **Meta do mês:** agora fica no PC e vale em todos os iPhones.
+4. **Cobranças:** ao tocar em "Cobrar no WhatsApp", o envio aberto é registrado no histórico da Central do PC.
