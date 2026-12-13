@@ -92,3 +92,9 @@ Esta pasta (`mobile`) é o app do celular. Ela não tem nenhum dado seu: só o "
 2. **Aviso "Seleção concluída":** chega por push (precisa dos avisos ativados e do PC ligado) quando o cliente conclui a seleção na Aprovação.
 3. **Meta do mês:** agora fica no PC e vale em todos os iPhones.
 4. **Cobranças:** ao tocar em "Cobrar no WhatsApp", o envio aberto é registrado no histórico da Central do PC.
+
+
+## Fase 11 — Meta na tela do PC e confirmação de cobrança <!-- PF-MOBILE-V11 -->
+1. No PC: feche o PhotoFlow, rode o script, rode o `dotnet publish` e abra o PhotoFlow. Envie `mobile` ao GitHub Pages. No iPhone: ⚙ > Recarregar o app (`fase11 (13/12/2026)`). Não precisa colar o `Code.gs`.
+2. **Meta do mês:** aparece em Finanças no PC (modo Mês) e em Dinheiro no celular; é a mesma nos dois.
+3. **Cobranças:** depois de abrir o WhatsApp, toque em "Confirmar que enviei" para registrar o envio na Central.

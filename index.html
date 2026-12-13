@@ -857,7 +857,7 @@ function msgCobranca(p) {
   return msgModelo8(atras ? 'fin_parcela_vencida' : 'fin_lembrete_parcela', { saudacao: saudacao8(), primeiro_nome: prim, parcela_vencida: brl(p.valor) + venc, proxima_parcela: parc, assinatura: assin8() }, fixa);
 }
 function linkCobranca(p) { const c = clienteDe(trabPorCaminho(p.caminhoTrabalho)); return c ? linkWa(c.whatsapp, msgCobranca(p)) : ''; }
-function botaoCobrar(p) { const l = linkCobranca(p); return l ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>` : '<div class="mut" style="margin:8px 0">Sem WhatsApp cadastrado para o cliente deste trabalho.</div>'; }
+function botaoCobrar(p) { const l = linkCobranca(p); return l ? `<a class="btn s" style="display:block;text-align:center;text-decoration:none" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>${estadoCob(p.id)}` : '<div class="mut" style="margin:8px 0">Sem WhatsApp cadastrado para o cliente deste trabalho.</div>'; }
 function cobrancas8() {
   const h = hojeIso(), lim = somaDias(h, 7), ab = (fin().pagamentos || []).filter(p => !pago8(p) && p.data), ord = (a, b) => String(a.data).localeCompare(String(b.data));
   return { atras: ab.filter(p => p.data < h).sort(ord), prox: ab.filter(p => p.data >= h && p.data <= lim).sort(ord) };
@@ -870,7 +870,7 @@ function cardCobrancas() {
 function sheetCobrancas() {
   const c = cobrancas8();
   const linha = p => { const t = trabPorCaminho(p.caminhoTrabalho), l = linkCobranca(p);
-    return `<div class="card"><div class="row"><div class="sp t" data-act="pag" data-v="${esc(p.id)}" style="cursor:pointer"><h3>${esc((t && t.clienteNome) || (t && t.nome) || 'Sem trabalho')}</h3><div class="mut">${esc(p.descricao)} · ${brl(p.valor)} · ${dbr(p.data)}</div></div>${l ? `<a class="tag az" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : '<span class="tag">sem WhatsApp</span>'}</div></div>`; };
+    return `<div class="card"><div class="row"><div class="sp t" data-act="pag" data-v="${esc(p.id)}" style="cursor:pointer"><h3>${esc((t && t.clienteNome) || (t && t.nome) || 'Sem trabalho')}</h3><div class="mut">${esc(p.descricao)} · ${brl(p.valor)} · ${dbr(p.data)}</div>${estadoCob(p.id)}</div>${l ? `<a class="tag az" href="${esc(l)}" data-reg="${esc(p.id)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 13px;font-size:13px">WhatsApp</a>` : '<span class="tag">sem WhatsApp</span>'}</div></div>`; };
   abrir(`<h2 class="t">Cobranças</h2><div class="mut">O WhatsApp abre com a mensagem pronta (modelos financeiros da Central); você revisa antes de enviar. Toque no nome para ver o pagamento.</div>
   ${c.atras.length ? `<h2>Atrasadas</h2>${c.atras.map(linha).join('')}` : ''}${c.prox.length ? `<h2>Vencem em 7 dias</h2>${c.prox.map(linha).join('')}` : ''}<button class="btn s" data-act="fechar">Fechar</button>`);
 }
@@ -1070,18 +1070,40 @@ async function registrarCobranca(pid) {
   try {
     const p = (fin().pagamentos || []).find(x => x.id === pid); if (!p) return;
     const t = trabPorCaminho(p.caminhoTrabalho), c = clienteDe(t); if (!c || !c.id) return;
+    if (cobEstado(pid) === 'envio_confirmado') return;   // PF-MOBILE-V11: cobranca ja confirmada nao volta para "aberto"
     const atras = !!(p.data && p.data < hojeIso()), mid = atras ? 'fin_parcela_vencida' : 'fin_lembrete_parcela', mod = (central().modelos || []).find(m => m.id === mid) || {}, agora = new Date().toISOString();
-    const dados = { id: 'mob' + rid(), clienteId: c.id, clienteNome: c.nome || '', caminho: p.caminhoTrabalho || '', jobId: (t && t.jobId) || '', trabalhoRotulo: t ? t.nome : '', orcamentoId: '', modeloId: mid, modeloNome: mod.finalidade || mod.nome || (atras ? 'Parcela vencida' : 'Lembrete de parcela'), categoria: mod.categoria || '', telefoneFinal: String(c.whatsapp || '').replace(/\D/g, '').slice(-4), estado: 'whatsapp_aberto', preparadaEm: agora, abertoEm: agora, confirmadoEm: '', proximoRetorno: '', obs: 'Cobrança de ' + brl(p.valor) + ' (' + (p.descricao || '') + ') aberta pelo celular', texto: msgCobranca(p) };
+    const dados = { id: idCob(pid), clienteId: c.id, clienteNome: c.nome || '', caminho: p.caminhoTrabalho || '', jobId: (t && t.jobId) || '', trabalhoRotulo: t ? t.nome : '', orcamentoId: '', modeloId: mid, modeloNome: mod.finalidade || mod.nome || (atras ? 'Parcela vencida' : 'Lembrete de parcela'), categoria: mod.categoria || '', telefoneFinal: String(c.whatsapp || '').replace(/\D/g, '').slice(-4), estado: 'whatsapp_aberto', preparadaEm: agora, abertoEm: agora, confirmadoEm: '', proximoRetorno: '', obs: '[pag:' + pid + '] Cobrança de ' + brl(p.valor) + ' (' + (p.descricao || '') + ') aberta pelo celular', texto: msgCobranca(p) };
     S.outbox.push({ idLocal: rid(), tipo: 'central-historico', dados, resumo: 'Cobrança aberta no WhatsApp: ' + (c.nome || ''), ref: c.id, criadoEm: agora });
     await salvarOutbox(); carregar();
   } catch (e) { }
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-reg]'); if (a) registrarCobranca(a.getAttribute('data-reg')); });
+/* PF-MOBILE-V11: confirmar o envio da cobranca (o historico da Central ja recebe "WhatsApp aberto" ao abrir o WhatsApp). */
+const idCob = pid => 'cob_' + String(pid).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 58);
+function entradaCob(pid) {
+  const id = idCob(pid), pend = (S.outbox || []).filter(x => x.tipo === 'central-historico' && x.dados && x.dados.id === id).pop();
+  return (pend && pend.dados) || (central().historico || []).find(h => h && h.id === id) || null;
+}
+const cobEstado = pid => (entradaCob(pid) || {}).estado || '';
+function estadoCob(pid) {
+  const est = cobEstado(pid);
+  if (est === 'whatsapp_aberto') return `<div style="margin-top:6px"><span class="tag am">WhatsApp aberto</span> <button class="tag az" data-act="cobConf" data-v="${esc(pid)}" style="border:0;cursor:pointer;font-size:12px;padding:7px 12px">Confirmar que enviei</button></div>`;
+  if (est === 'envio_confirmado') return '<div style="margin-top:6px"><span class="tag ok">cobrança enviada</span></div>';
+  return '';
+}
+Object.assign(A, {
+  cobConf: async pid => {
+    const e0 = entradaCob(pid); if (!e0) return void toast('Abra o WhatsApp da cobrança primeiro.');
+    const agora = new Date().toISOString(), dados = Object.assign({}, e0, { estado: 'envio_confirmado', confirmadoEm: agora });
+    S.outbox.push({ idLocal: rid(), tipo: 'central-historico', dados, resumo: 'Cobrança enviada: ' + (e0.clienteNome || ''), ref: e0.clienteId || '', criadoEm: agora });
+    await salvarOutbox(); carregar(); fechar(); toast('Cobrança marcada como enviada.'); render();
+  }
+});
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.v); } });
 $('#bk').addEventListener('click', fechar);
 document.addEventListener('input', e => { if (e.target.id !== 'busca') { if (e.target.closest && e.target.closest('#f_itens,#f_custos,#f_servicos,#f_descPct')) atualizarTotais(); return; } S.busca = e.target.value; const l = $('#lista'); if (l) l.innerHTML = S.tab === 'trabalhos' ? listaTrab() : S.tab === 'orcamentos' ? listaOrc() : S.tab === 'contratos' ? listaCtr() : listaCad(); });   // PF-MOBILE-V2: busca nas listas novas + previa de total ao digitar
 /* PF-MOBILE-MENU-V2: versão visível, diagnóstico e proteção do teclado (iOS) */
-const APP_VERSAO = 'fase10 (12/12/2026)';   // PF-MOBILE-V10
+const APP_VERSAO = 'fase11 (13/12/2026)';   // PF-MOBILE-V11
 function diagTexto() {
   try {
     const vv = window.visualViewport, nv = document.querySelector('nav'), r = nv ? nv.getBoundingClientRect() : null;
